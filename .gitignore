@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+AGENTS.md
+.env
+*.db
+*.db-*
+.DS_Store
+
+# Assignment brief and planning notes (kept locally only)
+Task 3.pdf
+folder-structure.txt

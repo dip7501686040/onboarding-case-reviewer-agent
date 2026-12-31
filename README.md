@@ -1,0 +1,99 @@
+# Multi-Agent Onboarding Case Reviewer
+
+Specialised AI agents review a synthetic banking onboarding case and recommend
+Approve, Reject or Refer for manual review.
+
+## Overview
+
+| Layer | Technology |
+|---|---|
+| Web app | Next.js (React), TypeScript |
+| API | NestJS, TypeScript |
+| Agent orchestration | LangGraph |
+| Model and tool calls | LangChain |
+| Models | Ollama (local, default); Claude, OpenAI or Gemini by API key; mock for tests |
+| Database | PostgreSQL (Docker Compose) |
+| Shared contracts | Zod schemas and TypeScript types |
+| Package manager | pnpm workspaces |
+
+A supervisor graph coordinates four agents. Each agent is its own LangGraph subgraph with
+its own nodes and tool calls:
+
+```
+Web app ──> API ──> Supervisor graph
+                      ├─ Document Completeness agent ─┐
+                      ├─ Identity Consistency agent ──┼─> Recommendation agent ─> Autonomy policy
+                      └─ Risk Indicator agent ────────┘                             ├─ automatic action
+                                                                                    └─ human review
+```
+
+An agent only recommends. The autonomy policy, or a person, decides whether anything happens.
+
+![Architecture diagram](architecture-diagram.png)
+
+## Folder structure
+
+This is the target layout. Items marked `(planned)` do not exist yet, and everything
+inside a planned folder is planned too.
+
+```
+.
+├── .env.example
+├── docker-compose.yml              # Local PostgreSQL
+├── pnpm-workspace.yaml
+├── package.json                    # Root scripts: dev-with-ollama, build, test, db:up, db:down
+├── scripts/
+│   └── dev-with-ollama.mjs         # Startup checks, then API and web in watch mode
+├── packages/
+│   └── contracts/                  # Shared by API and web
+│       └── src/                    (planned)
+│           ├── case.ts             # Onboarding case
+│           ├── agents.ts           # Agent inputs and outputs
+│           ├── workflow.ts         # Run state, trace, autonomy modes
+│           └── index.ts
+├── apps/
+│   ├── api/                        # NestJS
+│   │   ├── src/
+│   │   │   ├── main.ts
+│   │   │   ├── app.module.ts
+│   │   │   ├── health.controller.ts
+│   │   │   ├── config/env.ts
+│   │   │   ├── cases/              (planned)  # Module, controller, service
+│   │   │   ├── workflows/          (planned)  # Start a run, stream its trace
+│   │   │   ├── reviews/            (planned)  # Human approve or reject
+│   │   │   ├── orchestrator/       (planned)
+│   │   │   │   ├── supervisor.ts          # Supervisor graph: hand-offs and termination
+│   │   │   │   ├── autonomy-policy.ts     # Approval required, or review on exception
+│   │   │   │   └── trace-emitter.ts       # Live trace and audit events
+│   │   │   ├── agents/             (planned)
+│   │   │   │   ├── base-agent.ts          # Output validation, timeout and retry
+│   │   │   │   ├── doc-completeness/      # graph.ts, nodes.ts, tools.ts
+│   │   │   │   ├── identity-consistency/  # graph.ts, nodes.ts, tools.ts
+│   │   │   │   ├── risk-indicator/        # graph.ts, nodes.ts, tools.ts
+│   │   │   │   └── recommendation/        # graph.ts, nodes.ts, tools.ts
+│   │   │   ├── llm/                (planned)  # Provider selection and mock model
+│   │   │   ├── db/                 (planned)  # schema.sql, seed, repositories
+│   │   │   └── actions/            (planned)  # decision-gate.ts: recommendation to action
+│   │   └── tests/                  (planned)
+│   └── web/                        # Next.js
+│       └── src/
+│           ├── app/                # Pages: case list, case review (planned)
+│           ├── components/         (planned)  # Case form, trace, findings, review panel
+│           └── lib/                (planned)  # API client
+└── data/
+    └── synthetic-cases/            (planned)  # Sample cases, no real data
+```
+
+## Run locally with Ollama
+
+Needs Node.js 22.13+, [pnpm](https://pnpm.io/installation), Docker and [Ollama](https://ollama.com/download) with a model
+(for example `ollama pull qwen3:8b`).
+
+```bash
+pnpm install
+pnpm dev-with-ollama
+```
+
+This starts PostgreSQL if needed, checks Ollama and the model, then runs the API
+(<http://localhost:4000/health>) and web app (<http://localhost:3000>) in watch mode.
+Press Ctrl+C to stop both. `pnpm db:down` stops the database.
