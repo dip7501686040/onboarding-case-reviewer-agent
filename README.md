@@ -72,7 +72,7 @@ inside a planned folder is planned too.
 │   │   │   │   ├── doc-completeness/      # graph.ts, nodes.ts, tools.ts
 │   │   │   │   ├── identity-consistency/  # graph.ts, nodes.ts, tools.ts
 │   │   │   │   ├── risk-indicator/        # graph.ts, nodes.ts, tools.ts
-│   │   │   │   └── recommendation/        (planned)
+│   │   │   │   └── recommendation/        # graph.ts, nodes.ts, tools.ts
 │   │   │   ├── llm/                           # Provider selection, checked output, mock model
 │   │   │   ├── db/                            # schema.sql, client, seed, repositories
 │   │   │   └── actions/            (planned)  # decision-gate.ts: recommendation to action
@@ -157,6 +157,30 @@ screening list is searched.
 
 ```bash
 pnpm agent:risk reject-high-risk
+```
+
+### Recommendation agent
+
+**Goal:** one explained recommendation from the other three agents' results. It never reads
+the case itself.
+
+`collect results → apply decision rules → write rationale → validate result`
+
+The first rule that matches wins:
+
+| # | If | Recommendation |
+|---|---|---|
+| 1 | An agent failed or its result is missing | `REFER` |
+| 2 | Sanctions match | `REJECT` |
+| 3 | Any `HIGH` or `MEDIUM` finding | `REFER` |
+| 4 | Only `LOW` findings, or none | `APPROVE` |
+
+Code makes the decision and the model only explains it. The result names the rule, lists
+the findings with the agent that raised each, and takes the lowest agent confidence.
+It is a recommendation only: it does not act on anything.
+
+```bash
+pnpm agent:recommend reject-high-risk
 ```
 
 ## Choosing a model

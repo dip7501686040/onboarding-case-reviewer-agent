@@ -19,6 +19,7 @@ export const FindingSchema = z.object({
   severity: SeveritySchema,
   message: z.string().min(1),
   evidence: z.string().optional(),
+  raisedBy: AgentNameSchema.optional(), // set when findings are combined
 });
 
 // Fields every successful agent result has.
