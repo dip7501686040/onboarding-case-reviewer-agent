@@ -73,10 +73,10 @@ inside a planned folder is planned too.
 │   │   │   │   ├── identity-consistency/  # graph.ts, nodes.ts, tools.ts
 │   │   │   │   ├── risk-indicator/        # graph.ts, nodes.ts, tools.ts
 │   │   │   │   └── recommendation/        # graph.ts, nodes.ts, tools.ts
-│   │   │   ├── llm/                (planned)  # Provider selection and mock model
+│   │   │   ├── llm/                           # Provider selection, checked output, mock model
 │   │   │   ├── db/                            # schema.sql, client, seed, repositories
 │   │   │   └── actions/            (planned)  # decision-gate.ts: recommendation to action
-│   │   └── tests/                         # Sample data checks
+│   │   └── tests/                         # Sample data and model provider checks
 │   └── web/                        # Next.js
 │       └── src/
 │           ├── app/                # Pages: case list, case review (planned)
@@ -101,6 +101,19 @@ This starts PostgreSQL if needed, checks Ollama and the model, then runs the API
 Press Ctrl+C to stop both. `pnpm db:down` stops the database.
 
 Run the tests with `pnpm test`.
+
+## Choosing a model
+
+Set `LLM_PROVIDER` in `.env` to `ollama`, `anthropic`, `openai`, `gemini` or `mock`.
+Cloud providers also need their API key and model name (see `.env.example`).
+
+```bash
+pnpm llm:check   # send one test prompt to the selected model
+pnpm dev         # start the apps with the provider from .env
+```
+
+`pnpm dev-with-ollama` always uses Ollama. A cloud provider receives the case data
+sent to it, which is acceptable here only because all data is synthetic.
 
 ## Database and sample data
 

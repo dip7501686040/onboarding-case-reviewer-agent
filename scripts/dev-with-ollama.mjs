@@ -1,4 +1,5 @@
-// Checks Postgres and Ollama, then runs the API and web app together in watch mode.
+// Checks Postgres and the model, then runs the API and web app together in watch mode.
+// With --env-provider it uses LLM_PROVIDER from .env; without it, always Ollama.
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -73,7 +74,11 @@ async function checkOllama() {
 }
 
 startDatabase();
-await checkOllama();
+const provider = process.argv.includes('--env-provider')
+  ? process.env.LLM_PROVIDER || 'ollama'
+  : 'ollama';
+if (provider === 'ollama') await checkOllama();
+else console.log(`✔ Using model provider: ${provider}`);
 
 // Both apps import the contracts, so build them once before starting the watchers.
 execFileSync('pnpm', ['--filter', '@ocr/contracts', 'run', 'build'], { stdio: 'inherit' });
@@ -82,7 +87,7 @@ execFileSync('pnpm', ['--filter', '@ocr/api', 'run', 'db:seed'], { stdio: 'inher
 
 console.log(`\nAPI: http://localhost:${apiPort}/health   Web: http://localhost:${webPort}\n`);
 
-const shared = { ...process.env, LLM_PROVIDER: 'ollama' };
+const shared = { ...process.env, LLM_PROVIDER: provider };
 const { result } = concurrently(
   [
     { name: 'contracts', command: 'pnpm --filter @ocr/contracts run dev', env: shared },
