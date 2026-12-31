@@ -1,0 +1,39 @@
+{
+  "profile": {
+    "fullName": "Sam Fictional",
+    "dateOfBirth": "1995-01-25",
+    "nationality": "GB",
+    "email": "sam.fictional@example.com"
+  },
+  "identity": {
+    "idType": "NATIONAL_ID",
+    "idNumber": "SYN-ID-000003",
+    "fullName": "Sam Fictional",
+    "dateOfBirth": "1995-01-25",
+    "expiryDate": "2029-10-15"
+  },
+  "address": { "line1": "5 Demo Lane", "city": "Testville", "postcode": "TE5 5DL", "country": "GB" },
+  "employment": {
+    "type": "EMPLOYED",
+    "employerName": "Demo Retail Ltd",
+    "jobTitle": "Supervisor",
+    "annualIncome": 31000
+  },
+  "documents": [
+    { "type": "ID_DOCUMENT", "fileName": "national-id.pdf", "expiryDate": "2029-10-15", "nameOnDocument": "Sam Fictional" },
+    {
+      "type": "PROOF_OF_ADDRESS",
+      "fileName": "council-letter.pdf",
+      "issueDate": "2026-12-01",
+      "nameOnDocument": "Sam Fictional",
+      "addressOnDocument": { "line1": "5 Demo Lane", "city": "Testville", "postcode": "TE5 5DL", "country": "GB" }
+    }
+  ],
+  "riskIndicators": {
+    "politicallyExposed": false,
+    "sanctionsMatch": false,
+    "adverseMedia": false,
+    "highRiskCountry": false,
+    "expectedMonthlyTurnover": 2200
+  }
+}

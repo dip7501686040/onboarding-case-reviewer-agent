@@ -77,6 +77,8 @@ await checkOllama();
 
 // Both apps import the contracts, so build them once before starting the watchers.
 execFileSync('pnpm', ['--filter', '@ocr/contracts', 'run', 'build'], { stdio: 'inherit' });
+// Creates any missing tables and sample cases.
+execFileSync('pnpm', ['--filter', '@ocr/api', 'run', 'db:seed'], { stdio: 'inherit' });
 
 console.log(`\nAPI: http://localhost:${apiPort}/health   Web: http://localhost:${webPort}\n`);
 

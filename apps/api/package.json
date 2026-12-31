@@ -5,19 +5,25 @@
   "type": "module",
   "scripts": {
     "dev": "nest start --watch",
-    "build": "nest build"
+    "build": "nest build",
+    "db:seed": "tsx src/db/seed.ts",
+    "test": "vitest run"
   },
   "dependencies": {
-    "@ocr/contracts": "workspace:*",
     "@nestjs/common": "^12.8.0",
     "@nestjs/core": "^12.8.0",
     "@nestjs/platform-express": "^12.8.0",
+    "@ocr/contracts": "workspace:*",
+    "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2"
   },
   "devDependencies": {
     "@nestjs/cli": "^12.1.0",
     "@types/node": "^26.6.12",
-    "typescript": "~6.0.3"
+    "@types/pg": "^8.23.1",
+    "tsx": "^4.23.18",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
   }
 }

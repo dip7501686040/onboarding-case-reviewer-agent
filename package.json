@@ -3,14 +3,16 @@
   "private": true,
   "type": "module",
   "packageManager": "pnpm@12.15.0",
-  "engines": { "node": ">=22.13" },
+  "engines": {
+    "node": ">=22.13"
+  },
   "scripts": {
     "dev-with-ollama": "node scripts/dev-with-ollama.mjs",
     "build": "pnpm -r run build",
-    "test": "pnpm -r run test",
+    "test": "pnpm --filter @ocr/contracts run build && pnpm -r run test",
     "db:up": "docker compose up -d --wait",
     "db:down": "docker compose down",
-    "db:seed": "pnpm --filter @ocr/api run db:seed"
+    "db:seed": "pnpm --filter @ocr/contracts run build && pnpm --filter @ocr/api run db:seed"
   },
   "devDependencies": {
     "concurrently": "^10.1.0"

@@ -8,4 +8,6 @@ if (existsSync(envFile)) process.loadEnvFile(envFile);
 export const env = {
   apiPort: Number(process.env.API_PORT ?? 4000),
   llmProvider: process.env.LLM_PROVIDER ?? 'ollama',
+  databaseUrl:
+    process.env.DATABASE_URL ?? 'postgresql://ocr:ocr_local_only@localhost:5432/onboarding',
 };

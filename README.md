@@ -39,7 +39,8 @@ inside a planned folder is planned too.
 ```
 .
 ├── .env.example
-├── docker-compose.yml              # Local PostgreSQL
+├── docker-compose.yml              # Local PostgreSQL and pgAdmin
+├── docker/pgadmin/servers.json     # Registers the database in pgAdmin
 ├── pnpm-workspace.yaml
 ├── package.json                    # Root scripts: dev-with-ollama, build, test, db:up, db:down
 ├── scripts/
@@ -73,16 +74,16 @@ inside a planned folder is planned too.
 │   │   │   │   ├── risk-indicator/        # graph.ts, nodes.ts, tools.ts
 │   │   │   │   └── recommendation/        # graph.ts, nodes.ts, tools.ts
 │   │   │   ├── llm/                (planned)  # Provider selection and mock model
-│   │   │   ├── db/                 (planned)  # schema.sql, seed, repositories
+│   │   │   ├── db/                            # schema.sql, client, seed, repositories
 │   │   │   └── actions/            (planned)  # decision-gate.ts: recommendation to action
-│   │   └── tests/                  (planned)
+│   │   └── tests/                         # Sample data checks
 │   └── web/                        # Next.js
 │       └── src/
 │           ├── app/                # Pages: case list, case review (planned)
 │           ├── components/         (planned)  # Case form, trace, findings, review panel
 │           └── lib/                (planned)  # API client
 └── data/
-    └── synthetic-cases/            (planned)  # Sample cases, no real data
+    └── synthetic-cases/                       # Four sample cases, no real data
 ```
 
 ## Run locally with Ollama
@@ -100,3 +101,29 @@ This starts PostgreSQL if needed, checks Ollama and the model, then runs the API
 Press Ctrl+C to stop both. `pnpm db:down` stops the database.
 
 Run the tests with `pnpm test`.
+
+## Database and sample data
+
+The startup script creates any missing tables and loads the sample cases. To do it by hand:
+
+```bash
+pnpm db:up
+pnpm db:seed
+```
+
+| Sample case | Problem in the case | Expected result |
+|---|---|---|
+| `approve-low-risk` | None | Approve |
+| `refer-address-mismatch` | Proof of address differs from the stated address | Refer |
+| `refer-missing-document` | No proof of income | Refer |
+| `reject-high-risk` | Sanctions match and expired ID | Reject |
+
+The schema is in [apps/api/src/db/schema.sql](apps/api/src/db/schema.sql).
+
+### Browse the data with pgAdmin
+
+Open <http://localhost:5050> and sign in with `admin@example.com` / `admin_local_only`.
+Open the server **Onboarding (local)** and enter the database password `ocr_local_only`.
+Tables are under Databases > onboarding > Schemas > public > Tables.
+
+These are local development credentials, and both services listen on your machine only.

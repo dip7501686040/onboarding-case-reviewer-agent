@@ -1,0 +1,40 @@
+{
+  "profile": {
+    "fullName": "Alex Sample",
+    "dateOfBirth": "1990-04-12",
+    "nationality": "GB",
+    "email": "alex.sample@example.com"
+  },
+  "identity": {
+    "idType": "PASSPORT",
+    "idNumber": "SYN-PP-000001",
+    "fullName": "Alex Sample",
+    "dateOfBirth": "1990-04-12",
+    "expiryDate": "2031-06-30"
+  },
+  "address": { "line1": "1 Example Street", "city": "Testville", "postcode": "TE1 1ST", "country": "GB" },
+  "employment": {
+    "type": "EMPLOYED",
+    "employerName": "Example Widgets Ltd",
+    "jobTitle": "Analyst",
+    "annualIncome": 42000
+  },
+  "documents": [
+    { "type": "ID_DOCUMENT", "fileName": "passport.pdf", "expiryDate": "2031-06-30", "nameOnDocument": "Alex Sample" },
+    {
+      "type": "PROOF_OF_ADDRESS",
+      "fileName": "utility-bill.pdf",
+      "issueDate": "2026-11-20",
+      "nameOnDocument": "Alex Sample",
+      "addressOnDocument": { "line1": "1 Example Street", "city": "Testville", "postcode": "TE1 1ST", "country": "GB" }
+    },
+    { "type": "PROOF_OF_INCOME", "fileName": "payslip.pdf", "issueDate": "2026-11-28", "nameOnDocument": "Alex Sample" }
+  ],
+  "riskIndicators": {
+    "politicallyExposed": false,
+    "sanctionsMatch": false,
+    "adverseMedia": false,
+    "highRiskCountry": false,
+    "expectedMonthlyTurnover": 3000
+  }
+}

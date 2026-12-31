@@ -1,0 +1,107 @@
+import {
+  TraceEventSchema,
+  WorkflowRunSchema,
+  type AgentResult,
+  type AutonomyMode,
+  type TraceEvent,
+  type WorkflowRun,
+} from '@ocr/contracts';
+import type { Db } from '../client.js';
+
+type RunChanges = Partial<
+  Pick<WorkflowRun, 'status' | 'recommendation' | 'humanDecision' | 'finalAction' | 'finishedAt'>
+>;
+
+const COLUMNS: Record<keyof RunChanges, string> = {
+  status: 'status',
+  recommendation: 'recommendation',
+  humanDecision: 'human_decision',
+  finalAction: 'final_action',
+  finishedAt: 'finished_at',
+};
+
+export class RunsRepository {
+  constructor(private readonly db: Db) {}
+
+  async create(id: string, caseId: string, mode: AutonomyMode): Promise<void> {
+    await this.db.query(
+      `INSERT INTO runs (id, case_id, mode, status) VALUES ($1, $2, $3, 'RUNNING')`,
+      [id, caseId, mode],
+    );
+  }
+
+  async update(id: string, changes: RunChanges): Promise<void> {
+    const keys = Object.keys(changes) as (keyof RunChanges)[];
+    if (keys.length === 0) return;
+    // Column names come from the fixed list above; values are always parameters.
+    const sets = keys.map((key, i) => `${COLUMNS[key]} = $${i + 2}`).join(', ');
+    await this.db.query(`UPDATE runs SET ${sets} WHERE id = $1`, [
+      id,
+      ...keys.map((key) => changes[key]),
+    ]);
+  }
+
+  async findById(id: string): Promise<WorkflowRun | null> {
+    const { rows } = await this.db.query('SELECT * FROM runs WHERE id = $1', [id]);
+    const row = rows[0];
+    if (!row) return null;
+    const results = await this.db.query<{ result: AgentResult }>(
+      'SELECT result FROM agent_results WHERE run_id = $1 ORDER BY created_at, agent',
+      [id],
+    );
+    return WorkflowRunSchema.parse({
+      id: row.id,
+      caseId: row.case_id,
+      mode: row.mode,
+      status: row.status,
+      results: results.rows.map((r) => r.result),
+      recommendation: row.recommendation,
+      humanDecision: row.human_decision,
+      finalAction: row.final_action,
+      startedAt: row.started_at.toISOString(),
+      finishedAt: row.finished_at?.toISOString() ?? null,
+    });
+  }
+
+  async saveAgentResult(runId: string, result: AgentResult): Promise<void> {
+    await this.db.query(
+      `INSERT INTO agent_results (run_id, agent, result) VALUES ($1, $2, $3)
+       ON CONFLICT (run_id, agent) DO UPDATE SET result = EXCLUDED.result`,
+      [runId, result.agent, result],
+    );
+  }
+
+  async addTraceEvent(event: TraceEvent): Promise<void> {
+    await this.db.query(
+      `INSERT INTO trace_events (run_id, sequence, at, type, agent, message, data)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+      [
+        event.runId,
+        event.sequence,
+        event.at,
+        event.type,
+        event.agent ?? null,
+        event.message,
+        event.data ?? null,
+      ],
+    );
+  }
+
+  async listTraceEvents(runId: string): Promise<TraceEvent[]> {
+    const { rows } = await this.db.query(
+      'SELECT * FROM trace_events WHERE run_id = $1 ORDER BY sequence',
+      [runId],
+    );
+    return rows.map((row) =>
+      TraceEventSchema.parse({
+        runId: row.run_id,
+        sequence: row.sequence,
+        at: row.at.toISOString(),
+        type: row.type,
+        agent: row.agent ?? undefined,
+        message: row.message,
+        data: row.data ?? undefined,
+      }),
+    );
+  }
+}

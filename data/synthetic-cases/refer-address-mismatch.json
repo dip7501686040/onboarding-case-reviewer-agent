@@ -1,0 +1,40 @@
+{
+  "profile": {
+    "fullName": "Priya Placeholder",
+    "dateOfBirth": "1987-09-03",
+    "nationality": "GB",
+    "email": "priya.placeholder@example.com"
+  },
+  "identity": {
+    "idType": "DRIVING_LICENCE",
+    "idNumber": "SYN-DL-000002",
+    "fullName": "Priya Placeholder",
+    "dateOfBirth": "1987-09-03",
+    "expiryDate": "2030-02-28"
+  },
+  "address": { "line1": "22 Sample Road", "city": "Mockford", "postcode": "MK2 2AB", "country": "GB" },
+  "employment": {
+    "type": "EMPLOYED",
+    "employerName": "Placeholder Logistics Ltd",
+    "jobTitle": "Coordinator",
+    "annualIncome": 36000
+  },
+  "documents": [
+    { "type": "ID_DOCUMENT", "fileName": "licence.pdf", "expiryDate": "2030-02-28", "nameOnDocument": "Priya Placeholder" },
+    {
+      "type": "PROOF_OF_ADDRESS",
+      "fileName": "bank-statement.pdf",
+      "issueDate": "2026-11-05",
+      "nameOnDocument": "Priya Placeholder",
+      "addressOnDocument": { "line1": "9 Different Avenue", "city": "Elsewhere", "postcode": "EW9 9ZZ", "country": "GB" }
+    },
+    { "type": "PROOF_OF_INCOME", "fileName": "payslip.pdf", "issueDate": "2026-11-30", "nameOnDocument": "Priya Placeholder" }
+  ],
+  "riskIndicators": {
+    "politicallyExposed": false,
+    "sanctionsMatch": false,
+    "adverseMedia": false,
+    "highRiskCountry": false,
+    "expectedMonthlyTurnover": 2500
+  }
+}
