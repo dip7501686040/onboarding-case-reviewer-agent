@@ -73,8 +73,7 @@ export default function CaseReviewPage() {
     <>
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-xl font-semibold">
-          Review of{' '}
-          {(run.caseSnapshot ?? onboardingCase)?.profile.fullName ?? 'case'}
+          Review of {onboardingCase?.profile.fullName ?? 'case'}
         </h1>
         <Badge value={run.status} />
         <span className="text-sm text-slate-500">{run.mode.replaceAll('_', ' ')}</span>
@@ -145,16 +144,6 @@ export default function CaseReviewPage() {
 
       <AgentFindingsCards results={run.results} running={running} />
       <ExecutionTraceView events={events} live={running} />
-      {run.caseSnapshot && (
-        <details className="card">
-          <summary className="cursor-pointer text-sm font-semibold">
-            Data checked in this review
-          </summary>
-          <pre className="mt-2 overflow-x-auto text-xs">
-            {JSON.stringify(run.caseSnapshot, null, 2)}
-          </pre>
-        </details>
-      )}
     </>
   );
 }

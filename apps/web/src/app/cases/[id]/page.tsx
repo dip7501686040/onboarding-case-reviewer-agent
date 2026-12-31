@@ -6,24 +6,9 @@ import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { AutonomyToggle } from '../../../components/AutonomyToggle';
 import { Badge } from '../../../components/Badge';
+import { CaseDetails } from '../../../components/CaseDetails';
 import { CaseEditor } from '../../../components/CaseEditor';
 import { api, type ListedCase, type RunSummary } from '../../../lib/api-client';
-
-function Details({ title, values }: { title: string; values: object }) {
-  return (
-    <section className="card">
-      <h2 className="mb-2 text-sm font-semibold">{title}</h2>
-      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-        {Object.entries(values).map(([key, value]) => (
-          <div key={key} className="contents">
-            <dt className="text-slate-500">{key}</dt>
-            <dd className="whitespace-pre-line break-words">{String(value)}</dd>
-          </div>
-        ))}
-      </dl>
-    </section>
-  );
-}
 
 export default function CasePage() {
   const { id } = useParams<{ id: string }>();
@@ -107,28 +92,7 @@ export default function CasePage() {
         </section>
       )}
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <Details title="Customer profile" values={data.profile} />
-        <Details title="Identity" values={data.identity} />
-        <Details title="Address" values={data.address} />
-        <Details title="Employment or company" values={data.employment} />
-        <Details title="Risk indicators" values={data.riskIndicators} />
-      </div>
-
-      <h2 className="font-semibold">Supporting documents</h2>
-      {data.documents.length === 0 && <p className="card text-sm">None provided.</p>}
-      <div className="grid gap-4 md:grid-cols-3">
-        {data.documents.map(({ type, addressOnDocument: a, ...fields }, i) => (
-          <Details
-            key={i}
-            title={type.replaceAll('_', ' ')}
-            values={{
-              ...fields,
-              ...(a && { addressOnDocument: `${a.line1}\n${a.city} ${a.postcode}\n${a.country}` }),
-            }}
-          />
-        ))}
-      </div>
+      <CaseDetails data={data} />
     </>
   );
 }
