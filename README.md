@@ -46,11 +46,12 @@ inside a planned folder is planned too.
 │   └── dev-with-ollama.mjs         # Startup checks, then API and web in watch mode
 ├── packages/
 │   └── contracts/                  # Shared by API and web
-│       └── src/                    (planned)
-│           ├── case.ts             # Onboarding case
-│           ├── agents.ts           # Agent inputs and outputs
-│           ├── workflow.ts         # Run state, trace, autonomy modes
-│           └── index.ts
+│       ├── src/
+│       │   ├── case.ts             # Onboarding case
+│       │   ├── agents.ts           # Agent outputs
+│       │   ├── workflow.ts         # Run state, trace, autonomy modes
+│       │   └── index.ts
+│       └── tests/                  # Contract validation tests
 ├── apps/
 │   ├── api/                        # NestJS
 │   │   ├── src/
@@ -97,3 +98,5 @@ pnpm dev-with-ollama
 This starts PostgreSQL if needed, checks Ollama and the model, then runs the API
 (<http://localhost:4000/health>) and web app (<http://localhost:3000>) in watch mode.
 Press Ctrl+C to stop both. `pnpm db:down` stops the database.
+
+Run the tests with `pnpm test`.

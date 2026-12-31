@@ -75,14 +75,18 @@ async function checkOllama() {
 startDatabase();
 await checkOllama();
 
+// Both apps import the contracts, so build them once before starting the watchers.
+execFileSync('pnpm', ['--filter', '@ocr/contracts', 'run', 'build'], { stdio: 'inherit' });
+
 console.log(`\nAPI: http://localhost:${apiPort}/health   Web: http://localhost:${webPort}\n`);
 
 const shared = { ...process.env, LLM_PROVIDER: 'ollama' };
 const { result } = concurrently(
   [
+    { name: 'contracts', command: 'pnpm --filter @ocr/contracts run dev', env: shared },
     { name: 'api', command: 'pnpm --filter @ocr/api run dev', env: shared },
     { name: 'web', command: 'pnpm --filter @ocr/web run dev', env: { ...shared, PORT: webPort } },
   ],
-  { prefixColors: ['cyan', 'magenta'], killOthersOn: ['failure', 'success'] },
+  { prefixColors: ['yellow', 'cyan', 'magenta'], killOthersOn: ['failure', 'success'] },
 );
 result.catch(() => process.exit(1));
