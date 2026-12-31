@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { AutonomyToggle } from '../../../components/AutonomyToggle';
+import { BackLink } from '../../../components/BackLink';
 import { Badge } from '../../../components/Badge';
 import { CaseDetails } from '../../../components/CaseDetails';
 import { CaseEditor } from '../../../components/CaseEditor';
@@ -35,13 +36,22 @@ export default function CasePage() {
     }
   }
 
-  if (!data) return <p className="text-sm text-slate-500">{error || 'Loading…'}</p>;
+  const back = <BackLink href="/" label="Back to cases" />;
+  if (!data) {
+    return (
+      <>
+        <div>{back}</div>
+        <p className="text-sm text-slate-500">{error || 'Loading…'}</p>
+      </>
+    );
+  }
 
   // What the API accepts back: the case without the fields it controls.
   const { id: _id, createdAt: _createdAt, status: _status, runs: _runs, ...editable } = data;
 
   return (
     <>
+      <div>{back}</div>
       <h1 className="flex items-center gap-3 text-xl font-semibold">
         {data.profile.fullName} <Badge value={data.status} />
       </h1>

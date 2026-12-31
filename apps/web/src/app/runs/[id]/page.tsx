@@ -1,10 +1,10 @@
 'use client';
 
 import type { OnboardingCase, TraceEvent, WorkflowRun } from '@ocr/contracts';
-import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { AgentFindingsCards } from '../../../components/AgentFindingsCards';
+import { BackLink } from '../../../components/BackLink';
 import { Badge } from '../../../components/Badge';
 import { ExecutionTraceView } from '../../../components/ExecutionTraceView';
 import { FindingList } from '../../../components/FindingList';
@@ -64,22 +64,32 @@ export default function CaseReviewPage() {
     if (run?.caseId) api.getCase(run.caseId).then(setOnboardingCase, () => {});
   }, [run?.caseId]);
 
-  if (!run) return <p className="text-sm text-slate-500">{error || 'Loading…'}</p>;
+  if (!run) {
+    return (
+      <>
+        {/* Which case this run belongs to is not known yet. */}
+        <div>
+          <BackLink href="/" label="Back to cases" />
+        </div>
+        <p className="text-sm text-slate-500">{error || 'Loading…'}</p>
+      </>
+    );
+  }
 
   const recommendation = run.recommendation;
   const failure = events.find((e) => e.message.startsWith('Run failed'));
 
   return (
     <>
+      <div>
+        <BackLink href={`/cases/${run.caseId}`} label="Back to case" />
+      </div>
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-xl font-semibold">
           Review of {onboardingCase?.profile.fullName ?? 'case'}
         </h1>
         <Badge value={run.status} />
         <span className="text-sm text-slate-500">{run.mode.replaceAll('_', ' ')}</span>
-        <Link href={`/cases/${run.caseId}`} className="ml-auto text-sm underline">
-          Back to case
-        </Link>
       </div>
       {error && <p className="text-sm text-red-700">{error}</p>}
       {run.status === 'FAILED' && (
