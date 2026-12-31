@@ -24,7 +24,7 @@
     {
       "type": "PROOF_OF_ADDRESS",
       "fileName": "council-letter.pdf",
-      "issueDate": "2026-12-01",
+      "issueDate": "@days-ago:30",
       "nameOnDocument": "Sam Fictional",
       "addressOnDocument": { "line1": "5 Demo Lane", "city": "Testville", "postcode": "TE5 5DL", "country": "GB" }
     }

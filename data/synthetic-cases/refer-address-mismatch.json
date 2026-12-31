@@ -24,11 +24,11 @@
     {
       "type": "PROOF_OF_ADDRESS",
       "fileName": "bank-statement.pdf",
-      "issueDate": "2026-11-05",
+      "issueDate": "@days-ago:45",
       "nameOnDocument": "Priya Placeholder",
       "addressOnDocument": { "line1": "9 Different Avenue", "city": "Elsewhere", "postcode": "EW9 9ZZ", "country": "GB" }
     },
-    { "type": "PROOF_OF_INCOME", "fileName": "payslip.pdf", "issueDate": "2026-11-30", "nameOnDocument": "Priya Placeholder" }
+    { "type": "PROOF_OF_INCOME", "fileName": "payslip.pdf", "issueDate": "@days-ago:25", "nameOnDocument": "Priya Placeholder" }
   ],
   "riskIndicators": {
     "politicallyExposed": false,

@@ -24,11 +24,11 @@
     {
       "type": "PROOF_OF_ADDRESS",
       "fileName": "utility-bill.pdf",
-      "issueDate": "2026-11-20",
+      "issueDate": "@days-ago:30",
       "nameOnDocument": "Alex Sample",
       "addressOnDocument": { "line1": "1 Example Street", "city": "Testville", "postcode": "TE1 1ST", "country": "GB" }
     },
-    { "type": "PROOF_OF_INCOME", "fileName": "payslip.pdf", "issueDate": "2026-11-28", "nameOnDocument": "Alex Sample" }
+    { "type": "PROOF_OF_INCOME", "fileName": "payslip.pdf", "issueDate": "@days-ago:20", "nameOnDocument": "Alex Sample" }
   ],
   "riskIndicators": {
     "politicallyExposed": false,

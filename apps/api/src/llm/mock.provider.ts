@@ -8,21 +8,26 @@ export type MockBehaviour = 'ok' | 'error' | 'invalid' | 'slow';
 
 export interface MockOptions {
   behaviour?: MockBehaviour;
+  /** Misbehave only for this many calls, then reply normally. Default: every call. */
+  failures?: number;
   /** Reply for each structured-output name, e.g. { connection_check: {...} }. */
   replies?: Record<string, unknown>;
 }
 
 const DEFAULT_REPLIES: Record<string, unknown> = {
   connection_check: { status: 'ok', message: 'Mock model is ready' },
+  document_summary: { summary: 'Mock summary of the document checks.' },
 };
 
 export class MockChatModel extends BaseChatModel {
   private readonly behaviour: MockBehaviour;
   private readonly replies: Record<string, unknown>;
+  private failuresLeft: number;
 
   constructor(options: MockOptions = {}) {
     super({});
     this.behaviour = options.behaviour ?? 'ok';
+    this.failuresLeft = options.failures ?? Infinity;
     this.replies = { ...DEFAULT_REPLIES, ...options.replies };
   }
 
@@ -39,9 +44,11 @@ export class MockChatModel extends BaseChatModel {
   override withStructuredOutput(_schema: unknown, config?: { name?: string }): any {
     const name = config?.name ?? '';
     return RunnableLambda.from(async () => {
-      if (this.behaviour === 'error') throw new Error('Mock model failure');
-      if (this.behaviour === 'invalid') return { unexpected: true };
-      if (this.behaviour === 'slow') await new Promise((r) => setTimeout(r, 60_000).unref());
+      const behaviour = this.failuresLeft > 0 ? this.behaviour : 'ok';
+      this.failuresLeft -= 1;
+      if (behaviour === 'error') throw new Error('Mock model failure');
+      if (behaviour === 'invalid') return { unexpected: true };
+      if (behaviour === 'slow') await new Promise((r) => setTimeout(r, 60_000).unref());
       if (!(name in this.replies)) throw new Error(`No mock reply for "${name}"`);
       return structuredClone(this.replies[name]);
     });

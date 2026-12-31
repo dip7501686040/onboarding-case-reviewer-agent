@@ -67,12 +67,12 @@ inside a planned folder is planned too.
 │   │   │   │   ├── supervisor.ts          # Supervisor graph: hand-offs and termination
 │   │   │   │   ├── autonomy-policy.ts     # Approval required, or review on exception
 │   │   │   │   └── trace-emitter.ts       # Live trace and audit events
-│   │   │   ├── agents/             (planned)
+│   │   │   ├── agents/
 │   │   │   │   ├── base-agent.ts          # Output validation, timeout and retry
 │   │   │   │   ├── doc-completeness/      # graph.ts, nodes.ts, tools.ts
-│   │   │   │   ├── identity-consistency/  # graph.ts, nodes.ts, tools.ts
-│   │   │   │   ├── risk-indicator/        # graph.ts, nodes.ts, tools.ts
-│   │   │   │   └── recommendation/        # graph.ts, nodes.ts, tools.ts
+│   │   │   │   ├── identity-consistency/  (planned)
+│   │   │   │   ├── risk-indicator/        (planned)
+│   │   │   │   └── recommendation/        (planned)
 │   │   │   ├── llm/                           # Provider selection, checked output, mock model
 │   │   │   ├── db/                            # schema.sql, client, seed, repositories
 │   │   │   └── actions/            (planned)  # decision-gate.ts: recommendation to action
@@ -101,6 +101,25 @@ This starts PostgreSQL if needed, checks Ollama and the model, then runs the API
 Press Ctrl+C to stop both. `pnpm db:down` stops the database.
 
 Run the tests with `pnpm test`.
+
+## Agents
+
+### Document Completeness agent
+
+**Goal:** check that all required documents are present and still valid.
+
+`load requirements → check documents → write summary → validate result`
+
+- **Rules decide, the model explains.** Findings come from code. The model only words the
+  summary, and receives the findings, not the customer details.
+- **Rules (assumptions):** ID, proof of address and proof of income are required; business
+  owners also need company registration; expired documents are not valid; proof of address
+  must be dated within 3 months.
+- **Failure handling:** up to 3 attempts, then an explicit `FAILED` result.
+
+```bash
+pnpm agent:docs refer-missing-document
+```
 
 ## Choosing a model
 

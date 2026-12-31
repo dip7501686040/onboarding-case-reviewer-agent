@@ -8,12 +8,14 @@
     "build": "nest build",
     "db:seed": "tsx src/db/seed.ts",
     "test": "vitest run",
-    "llm:check": "tsx src/llm/check.ts"
+    "llm:check": "tsx src/llm/check.ts",
+    "agent:docs": "tsx src/agents/run-document-agent.ts"
   },
   "dependencies": {
     "@langchain/anthropic": "^1.6.12",
     "@langchain/core": "^1.5.7",
     "@langchain/google": "^0.2.23",
+    "@langchain/langgraph": "^1.8.2",
     "@langchain/ollama": "^1.3.2",
     "@langchain/openai": "^1.9.1",
     "@nestjs/common": "^12.8.0",

@@ -25,11 +25,11 @@
     {
       "type": "PROOF_OF_ADDRESS",
       "fileName": "utility-bill.pdf",
-      "issueDate": "2026-10-10",
+      "issueDate": "@days-ago:60",
       "nameOnDocument": "Jordan Testcase",
       "addressOnDocument": { "line1": "77 Invented Quay", "city": "Mockford", "postcode": "MK7 7IQ", "country": "GB" }
     },
-    { "type": "PROOF_OF_INCOME", "fileName": "accounts.pdf", "issueDate": "2026-09-30", "nameOnDocument": "Jordan Testcase" },
+    { "type": "PROOF_OF_INCOME", "fileName": "accounts.pdf", "issueDate": "@days-ago:90", "nameOnDocument": "Jordan Testcase" },
     { "type": "COMPANY_REGISTRATION", "fileName": "registration.pdf", "issueDate": "2025-05-14" }
   ],
   "riskIndicators": {
