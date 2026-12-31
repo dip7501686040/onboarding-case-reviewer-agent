@@ -13,6 +13,7 @@
     "test": "pnpm --filter @ocr/contracts run build && pnpm -r run test",
     "db:up": "docker compose up -d --wait",
     "db:down": "docker compose down",
+    "db:drop": "docker compose exec postgres psql -U ocr -d onboarding -c \"DROP SCHEMA public CASCADE; CREATE SCHEMA public;\"",
     "db:seed": "pnpm --filter @ocr/contracts run build && pnpm --filter @ocr/api run db:seed",
     "llm:check": "pnpm --filter @ocr/api run llm:check",
     "agent:docs": "pnpm --filter @ocr/contracts run build && pnpm --filter @ocr/api run agent:docs",

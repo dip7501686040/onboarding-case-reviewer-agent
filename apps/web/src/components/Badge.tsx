@@ -14,6 +14,12 @@ const COLOURS: Record<string, string> = {
   APPROVE: GREEN,
   COMPLETED: GREEN,
   ONBOARD_CUSTOMER: GREEN,
+  APPROVED: GREEN,
+  REFERRED: AMBER,
+  AWAITING_DECISION: AMBER,
+  RETURN_FOR_CORRECTION: AMBER,
+  REJECTED: RED,
+  REVIEW_FAILED: RED,
 };
 
 export function Badge({ value }: { value: string }) {

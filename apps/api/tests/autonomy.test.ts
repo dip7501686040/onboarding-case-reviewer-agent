@@ -88,10 +88,10 @@ function gate(changes: Partial<WorkflowRun> = {}, caseId = 'refer-address-mismat
 }
 
 describe('decision gate', () => {
-  it('records who decided and why, and lets a human override a referral', async () => {
+  it('records who decided and why, when a case is referred back', async () => {
     const { decide, audit, trace } = gate();
-    await expect(decide('APPROVE')).resolves.toMatchObject({
-      type: 'ONBOARD_CUSTOMER',
+    await expect(decide('REFER')).resolves.toMatchObject({
+      type: 'RETURN_FOR_CORRECTION',
       executedBy: 'HUMAN',
     });
     expect(audit[0]).toMatchObject({
@@ -99,6 +99,10 @@ describe('decision gate', () => {
       details: { comment: 'Checked by phone' },
     });
     expect(trace.join(' ')).not.toContain('Test Reviewer');
+  });
+
+  it('does not let a referral be approved', async () => {
+    await expect(gate().decide('APPROVE')).rejects.toThrow('Only REFER or REJECT');
   });
 
   it('allows one decision only', async () => {

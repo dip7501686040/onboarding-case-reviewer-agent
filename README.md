@@ -42,7 +42,7 @@ inside a planned folder is planned too.
 ├── docker-compose.yml              # Local PostgreSQL and pgAdmin
 ├── docker/pgadmin/servers.json     # Registers the database in pgAdmin
 ├── pnpm-workspace.yaml
-├── package.json                    # Root scripts: dev-with-ollama, build, test, db:up, db:down
+├── package.json                    # Root scripts: dev-with-ollama, build, test, db:up, db:down, db:drop, db:seed
 ├── scripts/
 │   └── dev-with-ollama.mjs         # Startup checks, then API and web in watch mode
 ├── packages/
@@ -63,7 +63,7 @@ inside a planned folder is planned too.
 │   │   │   ├── common/                        # Shared store, model provider, validation
 │   │   │   ├── cases/                         # List, read and create cases
 │   │   │   ├── workflows/                     # Start a run, read it, stream its trace
-│   │   │   ├── reviews/                       # Human approve or reject
+│   │   │   ├── reviews/                       # Human approve, refer or reject
 │   │   │   ├── orchestrator/
 │   │   │   │   ├── supervisor.ts          # Supervisor graph: hand-offs and termination
 │   │   │   │   ├── autonomy-policy.ts     # Whether a human must look
@@ -219,12 +219,14 @@ with several API instances it should become a single scheduled job.
 | `REVIEW_ON_EXCEPTION` | Onboarded automatically only for `APPROVE` with every check completed, no findings and no sanctions match. Everything else waits |
 
 A recommendation never acts by itself: only the decision gate creates an action. A human
-decision needs a name and a comment, can be made once, and can override a `REFER` but
-cannot approve a sanctions match. Actions are simulated and recorded in the audit log.
+decision needs a name and a comment, can be made once, and offers Approve or Reject for an
+`APPROVE` recommendation, and Refer or Reject otherwise, so a `REFER` or `REJECT` can
+never be approved. A referred case can be reviewed again; an approved or rejected one is
+closed. Actions are simulated and recorded in the audit log.
 
 ```bash
 pnpm review approve-low-risk REVIEW_ON_EXCEPTION
-pnpm decide <runId> approve|reject "<name>" "<comment>"
+pnpm decide <runId> approve|refer|reject "<name>" "<comment>"
 ```
 
 Terminal logs show every API request, each agent step and each decision, without customer
@@ -239,7 +241,8 @@ Open <http://localhost:3000>.
 1. Select a case, upload a case `.json` file, or start from the template.
 2. Choose the autonomy mode and start a review.
 3. Watch the trace, read each agent's findings and the recommendation.
-4. If the review is waiting, approve or reject with your name and a comment.
+4. If the review is waiting, approve, refer or reject with your name and a comment.
+   The case list groups cases into To review, Approved, Referred and Rejected.
 
 To show failure handling, run with the mock model and make one agent fail. The case then
 goes to a human:
@@ -285,6 +288,9 @@ The startup script creates any missing tables and loads the sample cases. To do 
 pnpm db:up
 pnpm db:seed
 ```
+
+To start again with fresh data, run `pnpm db:drop` and then `pnpm db:seed`. `db:drop`
+permanently deletes every case, review, decision and audit record in the local database.
 
 | Sample case | Problem in the case | Expected result |
 |---|---|---|

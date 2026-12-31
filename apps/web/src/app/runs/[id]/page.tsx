@@ -9,6 +9,7 @@ import { Badge } from '../../../components/Badge';
 import { ExecutionTraceView } from '../../../components/ExecutionTraceView';
 import { FindingList } from '../../../components/FindingList';
 import { HumanReviewPanel } from '../../../components/HumanReviewPanel';
+import { nextSteps } from '../../../lib/next-steps';
 import { api } from '../../../lib/api-client';
 
 export default function CaseReviewPage() {
@@ -100,6 +101,12 @@ export default function CaseReviewPage() {
                   : 'The recommendation is to APPROVE because all checks passed.'
                 : `The recommendation is to ${recommendation.decision} because:`}
             </p>
+            {recommendation.decision !== 'APPROVE' &&
+              nextSteps(recommendation.findings).map((step) => (
+                <p key={step} className="text-sm font-semibold">
+                  {step}
+                </p>
+              ))}
             <FindingList findings={recommendation.findings} />
           </section>
           <section className="card space-y-2">
@@ -129,6 +136,7 @@ export default function CaseReviewPage() {
       {run.status === 'PENDING_HUMAN_REVIEW' && onboardingCase && (
         <HumanReviewPanel
           runId={run.id}
+          recommended={run.recommendation?.decision}
           sanctionsMatch={onboardingCase.riskIndicators.sanctionsMatch}
           onDecided={() => setVersion((v) => v + 1)}
         />

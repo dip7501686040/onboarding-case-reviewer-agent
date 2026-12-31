@@ -7,7 +7,7 @@ import {
   NotFoundException,
   type MessageEvent,
 } from '@nestjs/common';
-import type { AutonomyMode, TraceEvent } from '@ocr/contracts';
+import { caseStatus, type AutonomyMode, type TraceEvent } from '@ocr/contracts';
 import { Observable } from 'rxjs';
 import { API_STORE, type ApiStore } from '../common/api-store.js';
 import { LLM } from '../common/core.module.js';
@@ -43,6 +43,13 @@ export class WorkflowsService {
       // Also covers a run started elsewhere, for example by `pnpm review`.
       const runs = await this.store.listRuns(caseId);
       if (runs.some((run) => run.status === 'RUNNING')) throw conflict;
+      const status = caseStatus(runs);
+      if (status === 'APPROVED' || status === 'REJECTED') {
+        throw new ConflictException(`This case is already ${status.toLowerCase()}`);
+      }
+      if (status === 'AWAITING_DECISION') {
+        throw new ConflictException('This case is waiting for a decision');
+      }
 
       await new Promise<void>((started, failed) => {
         runReview(onboardingCase, mode, {

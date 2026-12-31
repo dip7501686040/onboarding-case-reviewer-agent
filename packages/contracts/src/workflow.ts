@@ -34,7 +34,7 @@ export const TraceEventSchema = z.object({
 });
 
 export const HumanDecisionSchema = z.object({
-  decision: z.enum(['APPROVE', 'REJECT']),
+  decision: z.enum(['APPROVE', 'REFER', 'REJECT']),
   reviewer: z.string().trim().min(1),
   comment: z.string().trim().min(1),
   decidedAt: z.iso.datetime(),
@@ -45,7 +45,7 @@ export const HumanDecisionSchema = z.object({
  * recommendation: only the autonomy policy or a human can create one.
  */
 export const FinalActionSchema = z.object({
-  type: z.enum(['ONBOARD_CUSTOMER', 'DECLINE_APPLICATION']),
+  type: z.enum(['ONBOARD_CUSTOMER', 'RETURN_FOR_CORRECTION', 'DECLINE_APPLICATION']),
   executedBy: z.enum(['AUTONOMY_POLICY', 'HUMAN']),
   executedAt: z.iso.datetime(),
 });
@@ -69,3 +69,32 @@ export type TraceEvent = z.infer<typeof TraceEventSchema>;
 export type HumanDecision = z.infer<typeof HumanDecisionSchema>;
 export type FinalAction = z.infer<typeof FinalActionSchema>;
 export type WorkflowRun = z.infer<typeof WorkflowRunSchema>;
+
+/** The choices a reviewer gets. Only an APPROVE recommendation can be approved. */
+export function allowedDecisions(recommended: string | null | undefined): HumanDecision['decision'][] {
+  return [recommended === 'APPROVE' ? 'APPROVE' : 'REFER', 'REJECT'];
+}
+
+export type CaseStatus =
+  | 'NEW'
+  | 'RUNNING'
+  | 'AWAITING_DECISION'
+  | 'REVIEW_FAILED'
+  | 'APPROVED'
+  | 'REFERRED'
+  | 'REJECTED';
+
+/** Where a case stands, from its runs (newest first). Approved and rejected are final. */
+export function caseStatus(
+  runs: { status: RunStatus; finalAction: FinalAction | null }[],
+): CaseStatus {
+  for (const { finalAction } of runs) {
+    if (finalAction?.type === 'ONBOARD_CUSTOMER') return 'APPROVED';
+    if (finalAction?.type === 'DECLINE_APPLICATION') return 'REJECTED';
+  }
+  const latest = runs[0];
+  if (latest?.status === 'RUNNING') return 'RUNNING';
+  if (latest?.status === 'PENDING_HUMAN_REVIEW') return 'AWAITING_DECISION';
+  if (latest?.status === 'FAILED') return 'REVIEW_FAILED';
+  return latest?.finalAction ? 'REFERRED' : 'NEW';
+}

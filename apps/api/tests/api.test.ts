@@ -41,6 +41,7 @@ function memoryStore(): ApiStore {
     listRuns: async (caseId) =>
       [...runs.values()]
         .filter((r) => r.caseId === caseId)
+        .reverse() // newest first, like the database
         .map(({ id, mode, status, startedAt, finalAction, humanDecision }) => ({
           id,
           mode,
@@ -129,13 +130,13 @@ describe('request logs', () => {
     const { runId } = await startRun('refer-address-mismatch');
     const log = vi.spyOn(console, 'log').mockImplementation(() => {});
     try {
-      const body = { decision: 'REJECT', reviewer: 'Secret Name', comment: 'Secret comment' };
+      const body = { decision: 'REFER', reviewer: 'Secret Name', comment: 'Secret comment' };
       await post(`/runs/${runId}/decision?note=secret-query`, body);
       await post(`/runs/${runId}/decision`, body);
       await get('/cases');
       await new Promise((resolve) => setTimeout(resolve, 50)); // lines are written on close
       const lines = log.mock.calls.flat().join('\n');
-      expect(lines).toContain('decision recorded, action DECLINE_APPLICATION');
+      expect(lines).toContain('decision recorded, action RETURN_FOR_CORRECTION');
       expect(lines).toContain('decision refused');
       expect(lines).toContain(`POST /runs/${runId}/decision → 200`);
       expect(lines).toContain(`POST /runs/${runId}/decision → 409`);
@@ -190,10 +191,26 @@ describe('reviews', () => {
 
   it('accepts one human decision, then refuses another', async () => {
     const { runId } = await startRun('refer-missing-document');
-    const body = { decision: 'APPROVE', reviewer: 'Tester', comment: 'Received the payslip' };
+    const body = { decision: 'REFER', reviewer: 'Tester', comment: 'Payslip needed' };
     const first = await post(`/runs/${runId}/decision`, body);
-    expect(first).toMatchObject({ status: 200, body: { type: 'ONBOARD_CUSTOMER' } });
+    expect(first).toMatchObject({ status: 200, body: { type: 'RETURN_FOR_CORRECTION' } });
     expect((await post(`/runs/${runId}/decision`, body)).status).toBe(409);
+  });
+
+  it('reviews a referred case again, and closes it once rejected', async () => {
+    const status = async () => (await get('/cases/refer-missing-document')).body.status;
+    const start = () => post('/cases/refer-missing-document/runs', { mode: 'APPROVAL_REQUIRED' });
+    expect(await status()).toBe('REFERRED');
+
+    const { started, runId } = await startRun('refer-missing-document');
+    expect(started.status).toBe(202);
+    expect(await status()).toBe('AWAITING_DECISION');
+    expect((await start()).status).toBe(409);
+
+    const body = { decision: 'REJECT', reviewer: 'Tester', comment: 'No payslip' };
+    expect((await post(`/runs/${runId}/decision`, body)).status).toBe(200);
+    expect(await status()).toBe('REJECTED');
+    expect((await start()).status).toBe(409);
   });
 
   it('refuses to approve a sanctions match, and a decision without a comment', async () => {

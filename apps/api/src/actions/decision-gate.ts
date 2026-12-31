@@ -1,6 +1,7 @@
 // The only code that creates an action. A recommendation on its own never does anything.
 // Actions are simulated: they are recorded, and no real banking system is called.
 import {
+  allowedDecisions,
   HumanDecisionSchema,
   type FinalAction,
   type HumanDecision,
@@ -62,7 +63,7 @@ export async function decideByHuman(
   });
   if (!parsed.success) {
     throw new DecisionError(
-      'A decision of APPROVE or REJECT, a reviewer and a comment are required',
+      'A decision of APPROVE, REFER or REJECT, a reviewer and a comment are required',
       'invalid',
     );
   }
@@ -80,10 +81,17 @@ export async function decideByHuman(
     throw new DecisionError('A case with a sanctions match cannot be approved');
   }
 
-  const finalAction = action(
-    human.decision === 'APPROVE' ? 'ONBOARD_CUSTOMER' : 'DECLINE_APPLICATION',
-    'HUMAN',
-  );
+  const allowed = allowedDecisions(run.recommendation?.decision);
+  if (!allowed.includes(human.decision)) {
+    throw new DecisionError(`Only ${allowed.join(' or ')} is possible for this recommendation`);
+  }
+
+  const actions = {
+    APPROVE: 'ONBOARD_CUSTOMER',
+    REFER: 'RETURN_FOR_CORRECTION',
+    REJECT: 'DECLINE_APPLICATION',
+  } as const;
+  const finalAction = action(actions[human.decision], 'HUMAN');
   if (!(await store.completePendingRun(runId, human, finalAction))) {
     throw new DecisionError('This run has already been decided');
   }

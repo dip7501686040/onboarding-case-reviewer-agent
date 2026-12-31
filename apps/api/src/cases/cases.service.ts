@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
-import type { NewCase } from '@ocr/contracts';
+import { caseStatus, type NewCase } from '@ocr/contracts';
 import { API_STORE, type ApiStore } from '../common/api-store.js';
 import { logLine } from '../orchestrator/step-logger.js';
 
@@ -8,14 +8,18 @@ import { logLine } from '../orchestrator/step-logger.js';
 export class CasesService {
   constructor(@Inject(API_STORE) private readonly store: ApiStore) {}
 
-  list() {
-    return this.store.listCases();
+  async list() {
+    const cases = await this.store.listCases();
+    return Promise.all(
+      cases.map(async (c) => ({ ...c, status: caseStatus(await this.store.listRuns(c.id)) })),
+    );
   }
 
   async get(id: string) {
     const onboardingCase = await this.store.findCase(id);
     if (!onboardingCase) throw new NotFoundException('Case not found');
-    return { ...onboardingCase, runs: await this.store.listRuns(id) };
+    const runs = await this.store.listRuns(id);
+    return { ...onboardingCase, status: caseStatus(runs), runs };
   }
 
   // The id is always chosen here, never by the client.

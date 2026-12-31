@@ -1,14 +1,19 @@
 'use client';
 
+import { allowedDecisions, type Decision, type HumanDecision } from '@ocr/contracts';
 import { useState } from 'react';
 import { api } from '../lib/api-client';
 
+const LABELS = { APPROVE: 'Approve', REFER: 'Refer', REJECT: 'Reject' };
+
 export function HumanReviewPanel({
   runId,
+  recommended,
   sanctionsMatch,
   onDecided,
 }: {
   runId: string;
+  recommended: Decision | undefined;
   sanctionsMatch: boolean;
   onDecided: () => void;
 }) {
@@ -18,7 +23,7 @@ export function HumanReviewPanel({
   const [saving, setSaving] = useState(false);
   const incomplete = !reviewer.trim() || !comment.trim() || saving;
 
-  async function decide(decision: 'APPROVE' | 'REJECT') {
+  async function decide(decision: HumanDecision['decision']) {
     setError('');
     setSaving(true);
     try {
@@ -48,16 +53,16 @@ export function HumanReviewPanel({
         onChange={(e) => setComment(e.target.value)}
       />
       <div className="flex gap-3">
-        <button
-          className="button"
-          disabled={incomplete || sanctionsMatch}
-          onClick={() => decide('APPROVE')}
-        >
-          Approve
-        </button>
-        <button className="button" disabled={incomplete} onClick={() => decide('REJECT')}>
-          Reject
-        </button>
+        {allowedDecisions(recommended).map((decision) => (
+          <button
+            key={decision}
+            className="button"
+            disabled={incomplete || (decision === 'APPROVE' && sanctionsMatch)}
+            onClick={() => decide(decision)}
+          >
+            {LABELS[decision]}
+          </button>
+        ))}
       </div>
       {sanctionsMatch && (
         <p className="text-sm text-red-700">

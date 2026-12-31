@@ -1,5 +1,12 @@
 // Calls to the API, through the web app's /api rewrite.
-import type { AutonomyMode, FinalAction, OnboardingCase, WorkflowRun } from '@ocr/contracts';
+import type {
+  AutonomyMode,
+  CaseStatus,
+  FinalAction,
+  HumanDecision,
+  OnboardingCase,
+  WorkflowRun,
+} from '@ocr/contracts';
 
 export interface RunSummary {
   id: string;
@@ -10,6 +17,8 @@ export interface RunSummary {
   finalAction: FinalAction | null;
   reviewer: string | null;
 }
+
+export type ListedCase = OnboardingCase & { status: CaseStatus };
 
 interface ApiError {
   message?: string;
@@ -36,12 +45,12 @@ async function request<T>(path: string, body?: unknown): Promise<T> {
 }
 
 export const api = {
-  listCases: () => request<OnboardingCase[]>('/cases'),
-  getCase: (id: string) => request<OnboardingCase & { runs: RunSummary[] }>(`/cases/${id}`),
+  listCases: () => request<ListedCase[]>('/cases'),
+  getCase: (id: string) => request<ListedCase & { runs: RunSummary[] }>(`/cases/${id}`),
   createCase: (data: unknown) => request<OnboardingCase>('/cases', data),
   startRun: (caseId: string, mode: AutonomyMode) =>
     request<{ runId: string }>(`/cases/${caseId}/runs`, { mode }),
   getRun: (id: string) => request<WorkflowRun>(`/runs/${id}`),
-  decide: (runId: string, decision: 'APPROVE' | 'REJECT', reviewer: string, comment: string) =>
+  decide: (runId: string, decision: HumanDecision['decision'], reviewer: string, comment: string) =>
     request<FinalAction>(`/runs/${runId}/decision`, { decision, reviewer, comment }),
 };

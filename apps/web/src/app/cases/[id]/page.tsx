@@ -1,12 +1,12 @@
 'use client';
 
-import type { AutonomyMode, OnboardingCase } from '@ocr/contracts';
+import type { AutonomyMode } from '@ocr/contracts';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { AutonomyToggle } from '../../../components/AutonomyToggle';
 import { Badge } from '../../../components/Badge';
-import { api, type RunSummary } from '../../../lib/api-client';
+import { api, type ListedCase, type RunSummary } from '../../../lib/api-client';
 
 function Details({ title, values }: { title: string; values: object }) {
   return (
@@ -27,7 +27,7 @@ function Details({ title, values }: { title: string; values: object }) {
 export default function CasePage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const [data, setData] = useState<OnboardingCase & { runs: RunSummary[] }>();
+  const [data, setData] = useState<ListedCase & { runs: RunSummary[] }>();
   const [mode, setMode] = useState<AutonomyMode>('APPROVAL_REQUIRED');
   const [error, setError] = useState('');
   const [starting, setStarting] = useState(false);
@@ -52,15 +52,19 @@ export default function CasePage() {
 
   return (
     <>
-      <h1 className="text-xl font-semibold">{data.profile.fullName}</h1>
+      <h1 className="flex items-center gap-3 text-xl font-semibold">
+        {data.profile.fullName} <Badge value={data.status} />
+      </h1>
 
-      <section className="card space-y-3">
-        <AutonomyToggle mode={mode} onChange={setMode} />
-        <button className="button" onClick={start} disabled={starting}>
-          {starting ? 'Starting…' : 'Start review'}
-        </button>
-        {error && <p className="text-sm text-red-700">{error}</p>}
-      </section>
+      {['NEW', 'REFERRED', 'REVIEW_FAILED'].includes(data.status) && (
+        <section className="card space-y-3">
+          <AutonomyToggle mode={mode} onChange={setMode} />
+          <button className="button" onClick={start} disabled={starting}>
+            {starting ? 'Starting…' : 'Start review'}
+          </button>
+          {error && <p className="text-sm text-red-700">{error}</p>}
+        </section>
+      )}
 
       {data.runs.length > 0 && (
         <section className="card">

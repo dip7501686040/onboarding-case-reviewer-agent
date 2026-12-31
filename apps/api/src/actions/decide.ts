@@ -1,4 +1,4 @@
-// pnpm decide <runId> approve|reject "<name>" "<comment>"
+// pnpm decide <runId> approve|refer|reject "<name>" "<comment>"
 import '../config/env.js'; // loads .env
 import { createPool, withTransaction } from '../db/client.js';
 import { decideByHuman } from './decision-gate.js';
@@ -8,7 +8,7 @@ const [runId = '', decision = '', reviewer = '', comment = ''] = process.argv.sl
 const pool = createPool();
 
 try {
-  if (!comment) throw new Error('Usage: pnpm decide <runId> approve|reject "<name>" "<comment>"');
+  if (!comment) throw new Error('Usage: pnpm decide <runId> approve|refer|reject "<name>" "<comment>"');
   const action = await withTransaction(pool, (db) =>
     decideByHuman(databaseGateStore(db), {
       runId,
