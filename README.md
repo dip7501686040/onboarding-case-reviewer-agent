@@ -63,10 +63,11 @@ inside a planned folder is planned too.
 │   │   │   ├── cases/              (planned)  # Module, controller, service
 │   │   │   ├── workflows/          (planned)  # Start a run, stream its trace
 │   │   │   ├── reviews/            (planned)  # Human approve or reject
-│   │   │   ├── orchestrator/       (planned)
+│   │   │   ├── orchestrator/
 │   │   │   │   ├── supervisor.ts          # Supervisor graph: hand-offs and termination
-│   │   │   │   ├── autonomy-policy.ts     # Approval required, or review on exception
-│   │   │   │   └── trace-emitter.ts       # Live trace and audit events
+│   │   │   │   ├── autonomy-policy.ts     (planned)
+│   │   │   │   ├── trace-emitter.ts       # Numbers, saves and publishes trace events
+│   │   │   │   └── review-store.ts        # What the supervisor saves
 │   │   │   ├── agents/
 │   │   │   │   ├── base-agent.ts          # Output validation, timeout and retry
 │   │   │   │   ├── doc-completeness/      # graph.ts, nodes.ts, tools.ts
@@ -182,6 +183,28 @@ It is a recommendation only: it does not act on anything.
 ```bash
 pnpm agent:recommend reject-high-risk
 ```
+
+## Workflow
+
+The supervisor graph runs the Document, Identity and Risk agents in parallel, hands their
+typed results to the Recommendation agent, and closes the run. The route is fixed: every
+case needs every check, and the path must be auditable. No model chooses the next agent.
+
+| How a review ends | Run status |
+|---|---|
+| A recommendation was produced, even if a checking agent failed | `PENDING_HUMAN_REVIEW` |
+| The Recommendation agent failed, or saving broke | `FAILED` |
+| The run took more than 5 minutes | `FAILED` |
+
+The graphs have no loops; the only repeats are each agent's 3 attempts. Every step is
+saved as a numbered trace event, and the start and outcome go to the audit log.
+
+```bash
+pnpm review reject-high-risk   # needs the database: pnpm db:up && pnpm db:seed
+```
+
+**Limitations:** after a time-out, model calls already in progress run to their own limit,
+and their output is ignored. A process crash leaves its run marked `RUNNING`.
 
 ## Choosing a model
 
