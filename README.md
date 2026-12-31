@@ -83,9 +83,9 @@ inside a planned folder is planned too.
 │   │   └── tests/                         # Sample data and model provider checks
 │   └── web/                        # Next.js
 │       └── src/
-│           ├── app/                # Pages: case list, case review (planned)
-│           ├── components/         (planned)  # Case form, trace, findings, review panel
-│           └── lib/                (planned)  # API client
+│           ├── app/                # Pages: cases, one case, one review
+│           ├── components/         # Case form, trace, findings, review panel
+│           └── lib/                # API client, case template
 └── data/
     └── synthetic-cases/                       # Five sample cases, no real data
 ```
@@ -231,6 +231,22 @@ Terminal logs show every API request, each agent step and each decision, without
 details, reviewer names, comments, prompts or model replies.
 
 **Limitation:** there is no sign-in yet, so the reviewer name is not verified.
+
+## Using the app
+
+Open <http://localhost:3000>.
+
+1. Select a case, upload a case `.json` file, or start from the template.
+2. Choose the autonomy mode and start a review.
+3. Watch the trace, read each agent's findings and the recommendation.
+4. If the review is waiting, approve or reject with your name and a comment.
+
+To show failure handling, run with the mock model and make one agent fail. The case then
+goes to a human:
+
+```bash
+LLM_PROVIDER=mock MOCK_LLM_FAIL=risk_summary pnpm dev
+```
 
 ## API
 

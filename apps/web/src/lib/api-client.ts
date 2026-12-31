@@ -1,0 +1,45 @@
+// Calls to the API, through the web app's /api rewrite.
+import type { AutonomyMode, FinalAction, OnboardingCase, WorkflowRun } from '@ocr/contracts';
+
+export interface RunSummary {
+  id: string;
+  mode: AutonomyMode;
+  status: WorkflowRun['status'];
+  startedAt: string;
+  decision: string | null;
+}
+
+interface ApiError {
+  message?: string;
+  errors?: { field: string; message: string }[];
+}
+
+async function request<T>(path: string, body?: unknown): Promise<T> {
+  const response = await fetch(`/api${path}`, {
+    method: body === undefined ? 'GET' : 'POST',
+    headers: body === undefined ? undefined : { 'content-type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+    cache: 'no-store',
+  });
+  const data = (await response.json().catch(() => null)) as (T & ApiError) | null;
+  if (!response.ok || !data) {
+    const fields = data?.errors?.map((e) => `${e.field}: ${e.message}`).join('\n');
+    throw new Error(
+      [data?.message ?? `The API is not available (${response.status})`, fields]
+        .filter(Boolean)
+        .join('\n'),
+    );
+  }
+  return data;
+}
+
+export const api = {
+  listCases: () => request<OnboardingCase[]>('/cases'),
+  getCase: (id: string) => request<OnboardingCase & { runs: RunSummary[] }>(`/cases/${id}`),
+  createCase: (data: unknown) => request<OnboardingCase>('/cases', data),
+  startRun: (caseId: string, mode: AutonomyMode) =>
+    request<{ runId: string }>(`/cases/${caseId}/runs`, { mode }),
+  getRun: (id: string) => request<WorkflowRun>(`/runs/${id}`),
+  decide: (runId: string, decision: 'APPROVE' | 'REJECT', reviewer: string, comment: string) =>
+    request<FinalAction>(`/runs/${runId}/decision`, { decision, reviewer, comment }),
+};

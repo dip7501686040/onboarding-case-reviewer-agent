@@ -71,7 +71,8 @@ export function createLlmProvider(env: Env = process.env): LlmProvider {
       const behaviour = z
         .enum(['ok', 'error', 'invalid', 'slow'])
         .parse(env.MOCK_LLM_BEHAVIOUR || 'ok');
-      return provider('mock', new MockChatModel({ behaviour }));
+      const failOnly = env.MOCK_LLM_FAIL?.trim() || undefined;
+      return provider('mock', new MockChatModel({ behaviour, failOnly }));
     }
   }
 }

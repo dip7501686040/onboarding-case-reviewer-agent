@@ -56,6 +56,16 @@ describe('structured output', () => {
   });
 });
 
+describe('MOCK_LLM_FAIL', () => {
+  it('makes only the named request fail', async () => {
+    const llm = createLlmProvider({ LLM_PROVIDER: 'mock', MOCK_LLM_FAIL: 'risk_summary' });
+    const request = (name: string) =>
+      generateStructured(llm, { name, schema: z.object({}), system: 't', user: 't' });
+    await expect(request('risk_summary')).rejects.toMatchObject({ reason: 'provider_error' });
+    await expect(request('document_summary')).resolves.toBeDefined();
+  });
+});
+
 describe('llm:check script', () => {
   // Runs in its own process: inside the test runner, Node never runs out of work.
   it('reports a timeout instead of exiting silently', () => {
