@@ -1,0 +1,40 @@
+{
+  "profile": {
+    "fullName": "Daniel Robert Example",
+    "dateOfBirth": "1992-03-08",
+    "nationality": "GB",
+    "email": "daniel.example@example.com"
+  },
+  "identity": {
+    "idType": "PASSPORT",
+    "idNumber": "SYN-PP-000005",
+    "fullName": "Dan Example",
+    "dateOfBirth": "1992-03-08",
+    "expiryDate": "2032-04-30"
+  },
+  "address": { "line1": "14 Specimen Court", "city": "Testville", "postcode": "TE4 4SC", "country": "GB" },
+  "employment": {
+    "type": "EMPLOYED",
+    "employerName": "Specimen Studios Ltd",
+    "jobTitle": "Designer",
+    "annualIncome": 39000
+  },
+  "documents": [
+    { "type": "ID_DOCUMENT", "fileName": "passport.pdf", "expiryDate": "2032-04-30", "nameOnDocument": "Dan Example" },
+    {
+      "type": "PROOF_OF_ADDRESS",
+      "fileName": "utility-bill.pdf",
+      "issueDate": "@days-ago:35",
+      "nameOnDocument": "Daniel Robert Example",
+      "addressOnDocument": { "line1": "14 Specimen Court", "city": "Testville", "postcode": "TE4 4SC", "country": "GB" }
+    },
+    { "type": "PROOF_OF_INCOME", "fileName": "payslip.pdf", "issueDate": "@days-ago:15", "nameOnDocument": "Daniel Robert Example" }
+  ],
+  "riskIndicators": {
+    "politicallyExposed": false,
+    "sanctionsMatch": false,
+    "adverseMedia": false,
+    "highRiskCountry": false,
+    "expectedMonthlyTurnover": 2800
+  }
+}

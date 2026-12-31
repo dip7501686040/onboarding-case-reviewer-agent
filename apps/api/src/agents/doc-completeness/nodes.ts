@@ -7,10 +7,9 @@ import {
   type Finding,
   type OnboardingCase,
 } from '@ocr/contracts';
-import { z } from 'zod';
 import type { LlmProvider } from '../../llm/provider.factory.js';
-import { generateStructured } from '../../llm/structured-output.js';
 import type { Trace } from '../base-agent.js';
+import { summariseFindings } from '../summary.js';
 import {
   checkProofOfAddressAge,
   findExpiredDocuments,
@@ -89,20 +88,10 @@ export function documentNodes({ llm, trace }: DocumentAgentDeps) {
       return { missing, expired, findings };
     },
 
-    // The model only words the summary. It receives the findings, not the customer's details.
     async writeSummary({ findings }: State) {
-      const { summary } = await generateStructured(llm, {
-        name: 'document_summary',
-        schema: z.object({ summary: z.string().min(1) }),
-        system:
-          'You summarise document checks for a bank onboarding reviewer. ' +
-          'Use at most two sentences. State only what the findings say. ' +
-          'Do not recommend approval or rejection.',
-        user: findings.length
-          ? `All document checks ran. Problems found:\n${findings.map((f) => `- ${f.message}`).join('\n')}\nEvery other check passed.`
-          : 'All document checks ran and passed. All required documents are present and valid.',
-      });
-      return { summary };
+      return {
+        summary: await summariseFindings(llm, 'document_summary', 'document checks', findings),
+      };
     },
 
     async validateResult({ findings, missing, expired, summary }: State) {

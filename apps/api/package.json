@@ -9,7 +9,8 @@
     "db:seed": "tsx src/db/seed.ts",
     "test": "vitest run",
     "llm:check": "tsx src/llm/check.ts",
-    "agent:docs": "tsx src/agents/run-document-agent.ts"
+    "agent:docs": "tsx src/agents/run-agent.ts docs",
+    "agent:identity": "tsx src/agents/run-agent.ts identity"
   },
   "dependencies": {
     "@langchain/anthropic": "^1.6.12",

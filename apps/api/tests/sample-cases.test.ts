@@ -8,6 +8,7 @@ describe('synthetic sample cases', () => {
   it('covers approve, refer and reject', () => {
     expect(cases.map((c) => c.id)).toEqual([
       'approve-low-risk',
+      'approve-name-variation',
       'refer-address-mismatch',
       'refer-missing-document',
       'reject-high-risk',

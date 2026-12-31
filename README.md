@@ -70,7 +70,7 @@ inside a planned folder is planned too.
 │   │   │   ├── agents/
 │   │   │   │   ├── base-agent.ts          # Output validation, timeout and retry
 │   │   │   │   ├── doc-completeness/      # graph.ts, nodes.ts, tools.ts
-│   │   │   │   ├── identity-consistency/  (planned)
+│   │   │   │   ├── identity-consistency/  # graph.ts, nodes.ts, tools.ts
 │   │   │   │   ├── risk-indicator/        (planned)
 │   │   │   │   └── recommendation/        (planned)
 │   │   │   ├── llm/                           # Provider selection, checked output, mock model
@@ -83,7 +83,7 @@ inside a planned folder is planned too.
 │           ├── components/         (planned)  # Case form, trace, findings, review panel
 │           └── lib/                (planned)  # API client
 └── data/
-    └── synthetic-cases/                       # Four sample cases, no real data
+    └── synthetic-cases/                       # Five sample cases, no real data
 ```
 
 ## Run locally with Ollama
@@ -121,6 +121,21 @@ Run the tests with `pnpm test`.
 pnpm agent:docs refer-missing-document
 ```
 
+### Identity Consistency agent
+
+**Goal:** check that the profile, ID and documents describe the same person and address.
+
+`load records → compare fields → (names differ) judge names → write summary → validate result`
+
+- Date of birth, names and address are compared by rules (ignoring capitals, accents and spacing).
+- The model is asked only when the profile and ID names differ. It can lower the concern
+  to `LOW` but cannot remove the finding.
+- **Privacy:** that question sends the two names to the model.
+
+```bash
+pnpm agent:identity approve-name-variation
+```
+
 ## Choosing a model
 
 Set `LLM_PROVIDER` in `.env` to `ollama`, `anthropic`, `openai`, `gemini` or `mock`.
@@ -146,6 +161,7 @@ pnpm db:seed
 | Sample case | Problem in the case | Expected result |
 |---|---|---|
 | `approve-low-risk` | None | Approve |
+| `approve-name-variation` | ID uses a short form of the name | Approve, with a low finding |
 | `refer-address-mismatch` | Proof of address differs from the stated address | Refer |
 | `refer-missing-document` | No proof of income | Refer |
 | `reject-high-risk` | Sanctions match and expired ID | Reject |

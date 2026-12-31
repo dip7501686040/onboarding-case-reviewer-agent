@@ -17,6 +17,9 @@ export interface MockOptions {
 const DEFAULT_REPLIES: Record<string, unknown> = {
   connection_check: { status: 'ok', message: 'Mock model is ready' },
   document_summary: { summary: 'Mock summary of the document checks.' },
+  identity_summary: { summary: 'Mock summary of the identity checks.' },
+  // Cautious by default: the mock never clears a name difference on its own.
+  name_judgement: { verdict: 'DIFFERENT_OR_UNSURE', reason: 'Mock judgement' },
 };
 
 export class MockChatModel extends BaseChatModel {
