@@ -1,5 +1,6 @@
 // A review run: its mode, state, trace, and the decision and action that follow.
 import { z } from 'zod';
+import { OnboardingCaseSchema } from './case.js';
 import { AgentNameSchema, AgentResultSchema, RecommendationResultSchema } from './agents.js';
 
 export const AutonomyModeSchema = z.enum(['APPROVAL_REQUIRED', 'REVIEW_ON_EXCEPTION']);
@@ -55,6 +56,8 @@ export const WorkflowRunSchema = z.object({
   caseId: z.string(),
   mode: AutonomyModeSchema,
   status: RunStatusSchema,
+  // The case as this run checked it. Cases can be corrected later; runs saved earlier have none.
+  caseSnapshot: OnboardingCaseSchema.nullish(),
   results: z.array(AgentResultSchema),
   recommendation: RecommendationResultSchema.nullable(),
   humanDecision: HumanDecisionSchema.nullable(),
@@ -70,9 +73,9 @@ export type HumanDecision = z.infer<typeof HumanDecisionSchema>;
 export type FinalAction = z.infer<typeof FinalActionSchema>;
 export type WorkflowRun = z.infer<typeof WorkflowRunSchema>;
 
-/** The choices a reviewer gets. Only an APPROVE recommendation can be approved. */
+/** The choices a reviewer gets. Refer and reject are always possible; approve only if recommended. */
 export function allowedDecisions(recommended: string | null | undefined): HumanDecision['decision'][] {
-  return [recommended === 'APPROVE' ? 'APPROVE' : 'REFER', 'REJECT'];
+  return recommended === 'APPROVE' ? ['APPROVE', 'REFER', 'REJECT'] : ['REFER', 'REJECT'];
 }
 
 export type CaseStatus =

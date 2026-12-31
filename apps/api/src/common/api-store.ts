@@ -15,6 +15,8 @@ export interface ApiStore {
   listCases(): Promise<OnboardingCase[]>;
   findCase(id: string): Promise<OnboardingCase | null>;
   createCase(id: string, data: NewCase): Promise<OnboardingCase>;
+  /** `changed` names the edited sections, for the audit log. */
+  updateCase(id: string, data: NewCase, changed: string[]): Promise<OnboardingCase>;
   listRuns(caseId: string): Promise<RunSummary[]>;
   findRun(id: string): Promise<WorkflowRun | null>;
   listTrace(runId: string): Promise<TraceEvent[]>;
@@ -34,6 +36,18 @@ export function databaseApiStore(pool: pg.Pool): ApiStore {
         const repo = new CasesRepository(db);
         await repo.create(id, data);
         await new AuditRepository(db).record({ actor: 'api', action: 'CASE_CREATED', caseId: id });
+        return (await repo.findById(id))!;
+      }),
+    updateCase: (id, data, changed) =>
+      withTransaction(pool, async (db) => {
+        const repo = new CasesRepository(db);
+        await repo.update(id, data);
+        await new AuditRepository(db).record({
+          actor: 'api',
+          action: 'CASE_EDITED',
+          caseId: id,
+          details: { changed },
+        });
         return (await repo.findById(id))!;
       }),
     listRuns: (caseId) => runs.listForCase(caseId),

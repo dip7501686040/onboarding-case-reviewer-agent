@@ -25,9 +25,13 @@ interface ApiError {
   errors?: { field: string; message: string }[];
 }
 
-async function request<T>(path: string, body?: unknown): Promise<T> {
+async function request<T>(
+  path: string,
+  body?: unknown,
+  method = body === undefined ? 'GET' : 'POST',
+): Promise<T> {
   const response = await fetch(`/api${path}`, {
-    method: body === undefined ? 'GET' : 'POST',
+    method,
     headers: body === undefined ? undefined : { 'content-type': 'application/json' },
     body: body === undefined ? undefined : JSON.stringify(body),
     cache: 'no-store',
@@ -48,6 +52,7 @@ export const api = {
   listCases: () => request<ListedCase[]>('/cases'),
   getCase: (id: string) => request<ListedCase & { runs: RunSummary[] }>(`/cases/${id}`),
   createCase: (data: unknown) => request<OnboardingCase>('/cases', data),
+  updateCase: (id: string, data: unknown) => request<OnboardingCase>(`/cases/${id}`, data, 'PUT'),
   startRun: (caseId: string, mode: AutonomyMode) =>
     request<{ runId: string }>(`/cases/${caseId}/runs`, { mode }),
   getRun: (id: string) => request<WorkflowRun>(`/runs/${id}`),

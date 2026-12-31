@@ -219,10 +219,11 @@ with several API instances it should become a single scheduled job.
 | `REVIEW_ON_EXCEPTION` | Onboarded automatically only for `APPROVE` with every check completed, no findings and no sanctions match. Everything else waits |
 
 A recommendation never acts by itself: only the decision gate creates an action. A human
-decision needs a name and a comment, can be made once, and offers Approve or Reject for an
-`APPROVE` recommendation, and Refer or Reject otherwise, so a `REFER` or `REJECT` can
-never be approved. A referred case can be reviewed again; an approved or rejected one is
-closed. Actions are simulated and recorded in the audit log.
+decision needs a name and a comment, can be made once, and always offers Refer and Reject. Approve is
+offered only for an `APPROVE` recommendation, so a `REFER` or `REJECT` can
+never be approved. A referred case can be edited as JSON and reviewed again; an approved or
+rejected one is closed. Risk indicators cannot be edited, and each run keeps a copy of the
+data it checked. Actions are simulated and recorded in the audit log.
 
 ```bash
 pnpm review approve-low-risk REVIEW_ON_EXCEPTION
@@ -258,6 +259,7 @@ LLM_PROVIDER=mock MOCK_LLM_FAIL=risk_summary pnpm dev
 | `GET /cases` | List the cases |
 | `GET /cases/:id` | One case with its past runs |
 | `POST /cases` | Create a case from JSON (same shape as the sample files, with real dates) |
+| `PUT /cases/:id` | Correct a referred case (same shape; risk indicators cannot change) |
 | `POST /cases/:id/runs` | Start a review, `{ "mode": "APPROVAL_REQUIRED" }`. Returns `202` and the run id |
 | `GET /runs/:id` | Status, agent results, recommendation and action |
 | `GET /runs/:id/events` | The trace as Server-Sent Events, live while the run is going |

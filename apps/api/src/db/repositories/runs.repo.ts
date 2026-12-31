@@ -5,6 +5,7 @@ import {
   type AutonomyMode,
   type FinalAction,
   type HumanDecision,
+  type OnboardingCase,
   type TraceEvent,
   type WorkflowRun,
 } from '@ocr/contracts';
@@ -31,10 +32,15 @@ const COLUMNS: Record<keyof RunChanges, string> = {
 export class RunsRepository {
   constructor(private readonly db: Db) {}
 
-  async create(id: string, caseId: string, mode: AutonomyMode): Promise<void> {
+  async create(
+    id: string,
+    caseId: string,
+    mode: AutonomyMode,
+    snapshot: OnboardingCase,
+  ): Promise<void> {
     await this.db.query(
-      `INSERT INTO runs (id, case_id, mode, status) VALUES ($1, $2, $3, 'RUNNING')`,
-      [id, caseId, mode],
+      `INSERT INTO runs (id, case_id, mode, status, case_snapshot) VALUES ($1, $2, $3, 'RUNNING', $4)`,
+      [id, caseId, mode, snapshot],
     );
   }
 
@@ -62,6 +68,7 @@ export class RunsRepository {
       caseId: row.case_id,
       mode: row.mode,
       status: row.status,
+      caseSnapshot: row.case_snapshot,
       results: results.rows.map((r) => r.result),
       recommendation: row.recommendation,
       humanDecision: row.human_decision,

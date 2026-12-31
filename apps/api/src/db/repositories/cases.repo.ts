@@ -27,6 +27,10 @@ export class CasesRepository {
     return result.rowCount === 1;
   }
 
+  async update(id: string, data: NewCase): Promise<void> {
+    await this.db.query('UPDATE cases SET data = $2 WHERE id = $1', [id, data]);
+  }
+
   async findById(id: string): Promise<OnboardingCase | null> {
     const { rows } = await this.db.query<CaseRow>('SELECT * FROM cases WHERE id = $1', [id]);
     return rows[0] ? toCase(rows[0]) : null;

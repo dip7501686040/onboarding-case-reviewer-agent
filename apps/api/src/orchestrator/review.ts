@@ -38,7 +38,7 @@ try {
   console.log(`Action:         ${run.finalAction?.type ?? 'none yet'}`);
   console.log(`Took ${Date.now() - started} ms`);
   if (run.status === 'PENDING_HUMAN_REVIEW') {
-    console.log(`\nTo decide: pnpm decide ${run.id} approve|reject "<name>" "<comment>"`);
+    console.log(`\nTo decide: pnpm decide ${run.id} approve|refer|reject "<name>" "<comment>"`);
   }
 } catch (error) {
   console.error(`✖ ${(error as Error).message}`);

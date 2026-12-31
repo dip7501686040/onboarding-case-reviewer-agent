@@ -38,6 +38,7 @@ function memoryStore(): ApiStore {
     listCases: async () => [...cases.values()],
     findCase: gate.findCase,
     createCase: async (id, data) => save(id, data),
+    updateCase: async (id, data) => save(id, data),
     listRuns: async (caseId) =>
       [...runs.values()]
         .filter((r) => r.caseId === caseId)
@@ -55,11 +56,12 @@ function memoryStore(): ApiStore {
     listTrace: async (runId) => trace.filter((e) => e.runId === runId),
     decide: (input) => decideByHuman(gate, input),
     reviewStore: {
-      createRun: async (id, caseId, mode) => {
+      createRun: async (id, caseId, mode, caseSnapshot) => {
         runs.set(id, {
           id,
           caseId,
           mode,
+          caseSnapshot,
           status: 'RUNNING',
           results: [],
           recommendation: null,
@@ -248,5 +250,44 @@ describe('reviews', () => {
     expect((await post('/cases/nothing/runs', { mode: 'APPROVAL_REQUIRED' })).status).toBe(404);
     expect((await get('/runs/nothing')).status).toBe(404);
     expect((await fetch(`${url}/runs/nothing/events`)).status).toBe(404);
+  });
+});
+
+describe('correcting a referred case', () => {
+  const put = async (caseId: string, body: unknown) => {
+    const res = await fetch(`${url}/cases/${caseId}`, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    return res.status;
+  };
+
+  it('is approved after the fix, while the first review keeps the old data', async () => {
+    const data = loadSampleCases().find((c) => c.id === 'refer-address-mismatch')!.data;
+    const fixed = {
+      ...data,
+      documents: data.documents.map((d) =>
+        d.addressOnDocument ? { ...d, addressOnDocument: data.address } : d,
+      ),
+    };
+    const id = (await post('/cases', data)).body.id as string;
+    expect(await put(id, fixed)).toBe(409); // not referred yet
+
+    const first = await startRun(id);
+    await post(`/runs/${first.runId}/decision`, {
+      decision: 'REFER',
+      reviewer: 'Tester',
+      comment: 'Wrong address proof',
+    });
+    const cleared = { ...fixed.riskIndicators, politicallyExposed: true };
+    expect(await put(id, { ...fixed, riskIndicators: cleared })).toBe(409);
+    expect(await put(id, { ...fixed, documents: 'none' })).toBe(400);
+    expect(await put(id, fixed)).toBe(200);
+
+    const second = await startRun(id);
+    expect((await get(`/runs/${second.runId}`)).body.recommendation.decision).toBe('APPROVE');
+    const old = (await get(`/runs/${first.runId}`)).body;
+    expect(old.caseSnapshot.documents).toEqual(data.documents);
   });
 });

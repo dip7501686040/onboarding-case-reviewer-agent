@@ -104,7 +104,7 @@ export async function runReview(
   }: ReviewOptions,
 ): Promise<ReviewOutcome> {
   const caseId = onboardingCase.id;
-  await store.createRun(runId, caseId, mode);
+  await store.createRun(runId, caseId, mode, onboardingCase);
   onStarted?.();
 
   const emitter = new TraceEmitter(runId, (event) => store.addTraceEvent(event), onTrace);

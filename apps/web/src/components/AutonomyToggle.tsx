@@ -3,13 +3,13 @@ import type { AutonomyMode } from '@ocr/contracts';
 const MODES: { value: AutonomyMode; title: string; help: string }[] = [
   {
     value: 'APPROVAL_REQUIRED',
-    title: 'Human approval required',
-    help: 'Every review waits for a person.',
+    title: 'Always ask a person',
+    help: 'The AI only recommends. A person makes every final decision.',
   },
   {
     value: 'REVIEW_ON_EXCEPTION',
-    title: 'Human review only on exception',
-    help: 'Clean approvals with no findings complete automatically.',
+    title: 'Ask a person only when there is a problem',
+    help: 'A case with no problems at all is approved automatically. Any other case waits for a person.',
   },
 ];
 
@@ -22,7 +22,7 @@ export function AutonomyToggle({
 }) {
   return (
     <fieldset className="space-y-2">
-      <legend className="text-sm font-medium">Autonomy mode</legend>
+      <legend className="text-sm font-medium">Who makes the final decision?</legend>
       {MODES.map((option) => (
         <label key={option.value} className="flex gap-2 text-sm">
           <input

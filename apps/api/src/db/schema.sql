@@ -18,6 +18,9 @@ CREATE TABLE IF NOT EXISTS runs (
   finished_at     TIMESTAMPTZ
 );
 
+-- The case data each run checked, kept because a referred case can be edited.
+ALTER TABLE runs ADD COLUMN IF NOT EXISTS case_snapshot JSONB;
+
 CREATE TABLE IF NOT EXISTS agent_results (
   run_id      TEXT NOT NULL REFERENCES runs (id),
   agent       TEXT NOT NULL,

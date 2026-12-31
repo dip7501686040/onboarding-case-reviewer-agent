@@ -6,6 +6,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { AutonomyToggle } from '../../../components/AutonomyToggle';
 import { Badge } from '../../../components/Badge';
+import { CaseEditor } from '../../../components/CaseEditor';
 import { api, type ListedCase, type RunSummary } from '../../../lib/api-client';
 
 function Details({ title, values }: { title: string; values: object }) {
@@ -31,10 +32,11 @@ export default function CasePage() {
   const [mode, setMode] = useState<AutonomyMode>('APPROVAL_REQUIRED');
   const [error, setError] = useState('');
   const [starting, setStarting] = useState(false);
+  const [version, setVersion] = useState(0); // bumped after an edit to reload
 
   useEffect(() => {
     api.getCase(id).then(setData, (e: Error) => setError(e.message));
-  }, [id]);
+  }, [id, version]);
 
   async function start() {
     setError('');
@@ -50,6 +52,9 @@ export default function CasePage() {
 
   if (!data) return <p className="text-sm text-slate-500">{error || 'Loading…'}</p>;
 
+  // What the API accepts back: the case without the fields it controls.
+  const { id: _id, createdAt: _createdAt, status: _status, runs: _runs, ...editable } = data;
+
   return (
     <>
       <h1 className="flex items-center gap-3 text-xl font-semibold">
@@ -64,6 +69,10 @@ export default function CasePage() {
           </button>
           {error && <p className="text-sm text-red-700">{error}</p>}
         </section>
+      )}
+
+      {data.status === 'REFERRED' && (
+        <CaseEditor caseId={id} data={editable} onSaved={() => setVersion((v) => v + 1)} />
       )}
 
       {data.runs.length > 0 && (
