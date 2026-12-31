@@ -65,9 +65,11 @@ inside a planned folder is planned too.
 │   │   │   ├── reviews/            (planned)  # Human approve or reject
 │   │   │   ├── orchestrator/
 │   │   │   │   ├── supervisor.ts          # Supervisor graph: hand-offs and termination
-│   │   │   │   ├── autonomy-policy.ts     (planned)
+│   │   │   │   ├── autonomy-policy.ts     # Whether a human must look
 │   │   │   │   ├── trace-emitter.ts       # Numbers, saves and publishes trace events
-│   │   │   │   └── review-store.ts        # What the supervisor saves
+│   │   │   │   ├── review-store.ts        # What the supervisor saves
+│   │   │   │   ├── step-logger.ts         # One terminal line per step
+│   │   │   │   └── stale-runs.ts          # Fails runs left unfinished by a crash
 │   │   │   ├── agents/
 │   │   │   │   ├── base-agent.ts          # Output validation, timeout and retry
 │   │   │   │   ├── doc-completeness/      # graph.ts, nodes.ts, tools.ts
@@ -76,7 +78,7 @@ inside a planned folder is planned too.
 │   │   │   │   └── recommendation/        # graph.ts, nodes.ts, tools.ts
 │   │   │   ├── llm/                           # Provider selection, checked output, mock model
 │   │   │   ├── db/                            # schema.sql, client, seed, repositories
-│   │   │   └── actions/            (planned)  # decision-gate.ts: recommendation to action
+│   │   │   └── actions/                       # decision-gate.ts: the only code that creates an action
 │   │   └── tests/                         # Sample data and model provider checks
 │   └── web/                        # Next.js
 │       └── src/
@@ -192,7 +194,7 @@ case needs every check, and the path must be auditable. No model chooses the nex
 
 | How a review ends | Run status |
 |---|---|
-| A recommendation was produced, even if a checking agent failed | `PENDING_HUMAN_REVIEW` |
+| A recommendation was produced, even if a checking agent failed | `PENDING_HUMAN_REVIEW`, or `COMPLETED` if the policy needs no human |
 | The Recommendation agent failed, or saving broke | `FAILED` |
 | The run took more than 5 minutes | `FAILED` |
 
@@ -204,7 +206,29 @@ pnpm review reject-high-risk   # needs the database: pnpm db:up && pnpm db:seed
 ```
 
 **Limitations:** after a time-out, model calls already in progress run to their own limit,
-and their output is ignored. A process crash leaves its run marked `RUNNING`.
+and their output is ignored. A run left `RUNNING` by a crash is marked `FAILED` by the API, which checks at startup
+and every minute for runs older than 6 minutes. This timer runs only while the API does;
+with several API instances it should become a single scheduled job.
+
+## Autonomy and actions
+
+| Mode | What happens |
+|---|---|
+| `APPROVAL_REQUIRED` | Every run waits for a human |
+| `REVIEW_ON_EXCEPTION` | Onboarded automatically only for `APPROVE` with every check completed, no findings and no sanctions match. Everything else waits |
+
+A recommendation never acts by itself: only the decision gate creates an action. A human
+decision needs a name and a comment, can be made once, and can override a `REFER` but
+cannot approve a sanctions match. Actions are simulated and recorded in the audit log.
+
+```bash
+pnpm review approve-low-risk REVIEW_ON_EXCEPTION
+pnpm decide <runId> approve|reject "<name>" "<comment>"
+```
+
+Terminal logs show each step, without customer details, prompts or model replies.
+
+**Limitation:** there is no sign-in yet, so the reviewer name is not verified.
 
 ## Choosing a model
 

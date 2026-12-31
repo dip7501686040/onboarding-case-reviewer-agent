@@ -6,6 +6,7 @@ import { CasesRepository } from '../db/repositories/cases.repo.js';
 import { RunsRepository } from '../db/repositories/runs.repo.js';
 import { createLlmProvider } from '../llm/provider.factory.js';
 import { databaseStore } from './review-store.js';
+import { createStepLogger, logModelCall } from './step-logger.js';
 import { runReview } from './supervisor.js';
 
 const [caseId, modeName = 'APPROVAL_REQUIRED'] = process.argv.slice(2);
@@ -19,15 +20,13 @@ try {
     throw new Error(`Usage: pnpm review <case> [mode]\nCases: ${ids || 'none, run pnpm db:seed'}`);
   }
   const llm = createLlmProvider();
+  llm.onCall = logModelCall;
   console.log(`Model: ${llm.name} ${llm.modelName}\n`);
   const started = Date.now();
   const { runId } = await runReview(onboardingCase, AutonomyModeSchema.parse(modeName), {
     llm,
     store: databaseStore(pool),
-    onTrace: ({ sequence, agent, type, message }) =>
-      console.log(
-        `${String(sequence).padStart(2)}  ${(agent ?? 'SUPERVISOR').padEnd(22)} ${type.padEnd(16)} ${message}`,
-      ),
+    onTrace: createStepLogger(),
   });
 
   // Read it back, to show what was saved.
@@ -36,7 +35,11 @@ try {
   console.log(`Status:         ${run.status}`);
   console.log(`Recommendation: ${run.recommendation?.decision ?? 'none'}`);
   if (run.recommendation) console.log(`Rule:           ${run.recommendation.summary}`);
+  console.log(`Action:         ${run.finalAction?.type ?? 'none yet'}`);
   console.log(`Took ${Date.now() - started} ms`);
+  if (run.status === 'PENDING_HUMAN_REVIEW') {
+    console.log(`\nTo decide: pnpm decide ${run.id} approve|reject "<name>" "<comment>"`);
+  }
 } catch (error) {
   console.error(`✖ ${(error as Error).message}`);
   process.exitCode = 1;

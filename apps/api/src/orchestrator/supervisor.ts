@@ -5,16 +5,19 @@ import { Annotation, END, START, StateGraph } from '@langchain/langgraph';
 import type {
   AgentResult,
   AutonomyMode,
+  FinalAction,
   OnboardingCase,
   RecommendationResult,
   RunStatus,
 } from '@ocr/contracts';
+import { automaticAction } from '../actions/decision-gate.js';
 import type { Trace } from '../agents/base-agent.js';
 import { runDocumentAgent } from '../agents/doc-completeness/graph.js';
 import { runIdentityAgent } from '../agents/identity-consistency/graph.js';
 import { runRecommendationAgent } from '../agents/recommendation/graph.js';
 import { runRiskAgent } from '../agents/risk-indicator/graph.js';
 import type { LlmProvider } from '../llm/provider.factory.js';
+import { applyAutonomyPolicy } from './autonomy-policy.js';
 import type { ReviewStore } from './review-store.js';
 import { TraceEmitter, type TraceListener } from './trace-emitter.js';
 
@@ -80,6 +83,7 @@ export interface ReviewOutcome {
   runId: string;
   status: RunStatus;
   recommendation: RecommendationResult | null;
+  finalAction: FinalAction | null;
   failureReason?: string;
 }
 
@@ -108,6 +112,7 @@ export async function runReview(
 
   let recommendation: RecommendationResult | null = null;
   let failureReason: string | undefined;
+  let results: AgentResult[] = [];
   const controller = new AbortController();
   let timer: NodeJS.Timeout | undefined;
   try {
@@ -121,6 +126,7 @@ export async function runReview(
       graph.invoke({ onboardingCase }, { signal: controller.signal }),
       timedOut,
     ]);
+    results = state.results;
     const final = state.recommendation;
     if (final.status === 'COMPLETED' && final.agent === 'RECOMMENDATION') recommendation = final;
     else failureReason = final.status === 'FAILED' ? final.error : 'No recommendation was produced';
@@ -133,16 +139,41 @@ export async function runReview(
     closed = true;
   }
 
-  // A successful run is not finished: until the autonomy policy exists, a human decides.
-  const status: RunStatus = failureReason ? 'FAILED' : 'PENDING_HUMAN_REVIEW';
+  // The recommendation is advice. The policy decides whether a human must act on it.
+  const policy = recommendation
+    ? applyAutonomyPolicy(mode, onboardingCase, results, recommendation)
+    : null;
+  if (policy) {
+    emitter.emit({
+      type: 'POLICY_APPLIED',
+      message: policy.humanReview
+        ? `Human review needed: ${policy.reason}`
+        : `No human review needed: ${policy.reason}`,
+    });
+  }
+  const finalAction = policy && !policy.humanReview ? automaticAction(policy) : null;
+
+  const status: RunStatus = failureReason
+    ? 'FAILED'
+    : finalAction
+      ? 'COMPLETED'
+      : 'PENDING_HUMAN_REVIEW';
   await store.updateRun(runId, {
     status,
     recommendation,
-    finishedAt: status === 'FAILED' ? new Date().toISOString() : null,
+    finalAction,
+    finishedAt: status === 'PENDING_HUMAN_REVIEW' ? null : new Date().toISOString(),
   });
+  if (finalAction) {
+    emitter.emit({ type: 'ACTION_EXECUTED', message: `Recorded action ${finalAction.type}` });
+  }
   emitter.emit({
     type: 'RUN_COMPLETED',
-    message: failureReason ? `Run failed: ${failureReason}` : 'Waiting for human review',
+    message: failureReason
+      ? `Run failed: ${failureReason}`
+      : finalAction
+        ? 'Completed automatically'
+        : 'Waiting for human review',
   });
   emitter.close();
   // The outcome is already saved, so a trace problem here must not hide it.
@@ -154,6 +185,15 @@ export async function runReview(
     runId,
     details: failureReason ? { reason: failureReason } : { decision: recommendation?.decision },
   });
+  if (finalAction) {
+    await store.audit({
+      actor: finalAction.executedBy,
+      action: 'ACTION_EXECUTED',
+      caseId,
+      runId,
+      details: { action: finalAction.type },
+    });
+  }
 
-  return { runId, status, recommendation, failureReason };
+  return { runId, status, recommendation, finalAction, failureReason };
 }

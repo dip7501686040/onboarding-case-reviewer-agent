@@ -35,6 +35,8 @@ export async function generateStructured<T extends z.ZodObject>(
     }, llm.timeoutMs);
   });
 
+  const started = Date.now();
+  const report = (outcome: string) => llm.onCall?.(name, Date.now() - started, outcome);
   let reply: unknown;
   try {
     const structured = llm.model.withStructuredOutput(schema, {
@@ -51,6 +53,7 @@ export async function generateStructured<T extends z.ZodObject>(
     );
     reply = await Promise.race([call, timedOut]);
   } catch (error) {
+    report(error === timeout || signal.aborted ? 'timeout' : 'provider_error');
     if (error instanceof LlmError) throw error;
     if (signal.aborted) throw timeout;
     throw new LlmError('provider_error', (error as Error).message);
@@ -59,6 +62,7 @@ export async function generateStructured<T extends z.ZodObject>(
   }
 
   const parsed = schema.safeParse(reply);
+  report(parsed.success ? 'ok' : 'invalid_output');
   if (!parsed.success) {
     const fields = parsed.error.issues.map((i) => i.path.join('.') || '(root)').join(', ');
     throw new LlmError('invalid_output', `Reply did not match the schema: ${fields}`);

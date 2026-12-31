@@ -3,6 +3,8 @@ import {
   WorkflowRunSchema,
   type AgentResult,
   type AutonomyMode,
+  type FinalAction,
+  type HumanDecision,
   type TraceEvent,
   type WorkflowRun,
 } from '@ocr/contracts';
@@ -61,6 +63,41 @@ export class RunsRepository {
       startedAt: row.started_at.toISOString(),
       finishedAt: row.finished_at?.toISOString() ?? null,
     });
+  }
+
+  /** Completes a run only if it is still waiting, in one statement. */
+  async completePending(
+    id: string,
+    humanDecision: HumanDecision,
+    finalAction: FinalAction,
+  ): Promise<boolean> {
+    const result = await this.db.query(
+      `UPDATE runs SET status = 'COMPLETED', human_decision = $2, final_action = $3, finished_at = $4
+       WHERE id = $1 AND status = 'PENDING_HUMAN_REVIEW'`,
+      [id, humanDecision, finalAction, finalAction.executedAt],
+    );
+    return result.rowCount === 1;
+  }
+
+  /** Marks runs that have been RUNNING for too long as FAILED. */
+  async failStale(staleAfterMs: number): Promise<{ id: string; caseId: string }[]> {
+    const { rows } = await this.db.query(
+      `UPDATE runs SET status = 'FAILED', finished_at = now()
+       WHERE status = 'RUNNING' AND started_at < now() - $1 * interval '1 millisecond'
+       RETURNING id, case_id`,
+      [staleAfterMs],
+    );
+    return rows.map((row) => ({ id: row.id, caseId: row.case_id }));
+  }
+
+  /** Adds an event after the last one of a run. */
+  async appendTraceEvent(runId: string, type: TraceEvent['type'], message: string): Promise<void> {
+    await this.db.query(
+      `INSERT INTO trace_events (run_id, sequence, at, type, message)
+       SELECT $1::text, COALESCE(MAX(sequence), -1) + 1, now(), $2::text, $3::text
+       FROM trace_events WHERE run_id = $1::text`,
+      [runId, type, message],
+    );
   }
 
   async saveAgentResult(runId: string, result: AgentResult): Promise<void> {

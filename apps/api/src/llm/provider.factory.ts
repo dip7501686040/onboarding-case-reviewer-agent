@@ -15,6 +15,8 @@ export interface LlmProvider {
   modelName: string;
   model: BaseChatModel;
   timeoutMs: number;
+  /** Told about each model call, for logging. */
+  onCall?: (name: string, ms: number, outcome: string) => void;
 }
 
 type Env = Record<string, string | undefined>;

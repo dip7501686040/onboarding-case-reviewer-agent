@@ -19,7 +19,8 @@
     "agent:identity": "pnpm --filter @ocr/contracts run build && pnpm --filter @ocr/api run agent:identity",
     "agent:risk": "pnpm --filter @ocr/contracts run build && pnpm --filter @ocr/api run agent:risk",
     "agent:recommend": "pnpm --filter @ocr/contracts run build && pnpm --filter @ocr/api run agent:recommend",
-    "review": "pnpm --filter @ocr/contracts run build && pnpm --filter @ocr/api run review"
+    "review": "pnpm --filter @ocr/contracts run build && pnpm --filter @ocr/api run review",
+    "decide": "pnpm --filter @ocr/contracts run build && pnpm --filter @ocr/api run decide"
   },
   "devDependencies": {
     "concurrently": "^10.1.0"

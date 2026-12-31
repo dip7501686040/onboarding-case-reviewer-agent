@@ -13,7 +13,8 @@
     "agent:identity": "tsx src/agents/run-agent.ts identity",
     "agent:risk": "tsx src/agents/run-agent.ts risk",
     "agent:recommend": "tsx src/agents/run-agent.ts recommend",
-    "review": "tsx src/orchestrator/review.ts"
+    "review": "tsx src/orchestrator/review.ts",
+    "decide": "tsx src/actions/decide.ts"
   },
   "dependencies": {
     "@langchain/anthropic": "^1.6.12",
