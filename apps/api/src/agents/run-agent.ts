@@ -1,12 +1,13 @@
-// pnpm agent:docs <case> or pnpm agent:identity <case>: runs one agent on a sample case.
+// pnpm agent:docs|agent:identity|agent:risk <case>: runs one agent on a sample case.
 import type { OnboardingCase } from '@ocr/contracts';
 import '../config/env.js'; // loads .env
 import { loadSampleCases } from '../db/sample-cases.js';
 import { createLlmProvider } from '../llm/provider.factory.js';
 import { runDocumentAgent } from './doc-completeness/graph.js';
 import { runIdentityAgent } from './identity-consistency/graph.js';
+import { runRiskAgent } from './risk-indicator/graph.js';
 
-const AGENTS = { docs: runDocumentAgent, identity: runIdentityAgent };
+const AGENTS = { docs: runDocumentAgent, identity: runIdentityAgent, risk: runRiskAgent };
 
 const [agentName, caseId] = process.argv.slice(2);
 const runner = AGENTS[agentName as keyof typeof AGENTS];

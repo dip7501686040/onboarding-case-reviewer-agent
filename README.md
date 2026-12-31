@@ -71,7 +71,7 @@ inside a planned folder is planned too.
 │   │   │   │   ├── base-agent.ts          # Output validation, timeout and retry
 │   │   │   │   ├── doc-completeness/      # graph.ts, nodes.ts, tools.ts
 │   │   │   │   ├── identity-consistency/  # graph.ts, nodes.ts, tools.ts
-│   │   │   │   ├── risk-indicator/        (planned)
+│   │   │   │   ├── risk-indicator/        # graph.ts, nodes.ts, tools.ts
 │   │   │   │   └── recommendation/        (planned)
 │   │   │   ├── llm/                           # Provider selection, checked output, mock model
 │   │   │   ├── db/                            # schema.sql, client, seed, repositories
@@ -134,6 +134,29 @@ pnpm agent:docs refer-missing-document
 
 ```bash
 pnpm agent:identity approve-name-variation
+```
+
+### Risk Indicator agent
+
+**Goal:** rate how risky the applicant is, and say why.
+
+`load profile → three checks in parallel → set risk level → write summary → validate result`
+
+| Indicator | Severity |
+|---|---|
+| Sanctions match | `HIGH` |
+| Politically exposed person, adverse media, high-risk country | `MEDIUM` each |
+| High-risk industry (money services, gambling, crypto) | `MEDIUM` |
+| Expected monthly turnover above 2 times monthly income | `MEDIUM` |
+
+Risk is `HIGH` with any `HIGH` finding or three or more `MEDIUM` ones, `MEDIUM` with one or
+two `MEDIUM` findings, and otherwise `LOW`. These thresholds are assumptions.
+
+**Limitation:** sanctions, PEP and media flags are values in the synthetic case. No real
+screening list is searched.
+
+```bash
+pnpm agent:risk reject-high-risk
 ```
 
 ## Choosing a model

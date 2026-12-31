@@ -10,7 +10,8 @@
     "test": "vitest run",
     "llm:check": "tsx src/llm/check.ts",
     "agent:docs": "tsx src/agents/run-agent.ts docs",
-    "agent:identity": "tsx src/agents/run-agent.ts identity"
+    "agent:identity": "tsx src/agents/run-agent.ts identity",
+    "agent:risk": "tsx src/agents/run-agent.ts risk"
   },
   "dependencies": {
     "@langchain/anthropic": "^1.6.12",
