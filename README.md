@@ -1,23 +1,35 @@
 # Multi-Agent Onboarding Case Reviewer
 
-Specialised AI agents review a synthetic banking onboarding case and recommend
-Approve, Reject or Refer for manual review.
+AI agents review a synthetic banking onboarding case and recommend **Approve, Refer or
+Reject**. A recommendation never acts by itself: a person, or the autonomy policy, decides.
 
-## Overview
+![Architecture diagram](architecture-diagram.png)
 
-| Layer | Technology |
+**Stack:** Next.js, NestJS, TypeScript, LangGraph, LangChain, Zod, PostgreSQL, pnpm.
+Model: local Ollama by default; Claude, OpenAI, Gemini or a mock.
+
+## Setup
+
+Needs Node.js 22.13+, [pnpm](https://pnpm.io/installation), Docker and
+[Ollama](https://ollama.com/download) with a model (`ollama pull qwen3:8b`).
+
+```bash
+pnpm install
+cp .env.example .env    # Set the postgres DATABASE_URL
+pnpm dev-with-ollama
+```
+
+Web: <http://localhost:3000> · API: <http://localhost:4000/health>
+
+| Command | What it does |
 |---|---|
-| Web app | Next.js (React), TypeScript |
-| API | NestJS, TypeScript |
-| Agent orchestration | LangGraph |
-| Model and tool calls | LangChain |
-| Models | Ollama (local, default); Claude, OpenAI or Gemini by API key; mock for tests |
-| Database | PostgreSQL (Docker Compose) |
-| Shared contracts | Zod schemas and TypeScript types |
-| Package manager | pnpm workspaces |
+| `pnpm test` | Run the tests |
+| `pnpm db:seed` | Create the tables and load the sample cases |
+| `pnpm db:drop` | **Delete all local data**; run `db:seed` afterwards |
+| `pnpm db:down` | Stop the database |
+| `pnpm dev` | Start with the `LLM_PROVIDER` set in `.env` (cloud providers need a key and model) |
 
-A supervisor graph coordinates four agents. Each agent is its own LangGraph subgraph with
-its own nodes and tool calls:
+## Application flow
 
 ```
 Web app ──> API ──> Supervisor graph
@@ -27,288 +39,183 @@ Web app ──> API ──> Supervisor graph
                                                                                     └─ human review
 ```
 
-An agent only recommends. The autonomy policy, or a person, decides whether anything happens.
-
-![Architecture diagram](architecture-diagram.png)
-
-## Folder structure
-
-This is the target layout. Items marked `(planned)` do not exist yet, and everything
-inside a planned folder is planned too.
+## Case lifecycle
 
 ```
-.
-├── .env.example
-├── docker-compose.yml              # Local PostgreSQL and pgAdmin
-├── docker/pgadmin/servers.json     # Registers the database in pgAdmin
-├── pnpm-workspace.yaml
-├── package.json                    # Root scripts: dev-with-ollama, build, test, db:up, db:down, db:drop, db:seed
-├── scripts/
-│   └── dev-with-ollama.mjs         # Startup checks, then API and web in watch mode
-├── packages/
-│   └── contracts/                  # Shared by API and web
-│       ├── src/
-│       │   ├── case.ts             # Onboarding case
-│       │   ├── agents.ts           # Agent outputs
-│       │   ├── workflow.ts         # Run state, trace, autonomy modes
-│       │   └── index.ts
-│       └── tests/                  # Contract validation tests
-├── apps/
-│   ├── api/                        # NestJS
-│   │   ├── src/
-│   │   │   ├── main.ts
-│   │   │   ├── app.module.ts
-│   │   │   ├── health.controller.ts
-│   │   │   ├── config/env.ts
-│   │   │   ├── common/                        # Shared store, model provider, validation
-│   │   │   ├── cases/                         # List, read and create cases
-│   │   │   ├── workflows/                     # Start a run, read it, stream its trace
-│   │   │   ├── reviews/                       # Human approve, refer or reject
-│   │   │   ├── orchestrator/
-│   │   │   │   ├── supervisor.ts          # Supervisor graph: hand-offs and termination
-│   │   │   │   ├── autonomy-policy.ts     # Whether a human must look
-│   │   │   │   ├── trace-emitter.ts       # Numbers, saves and publishes trace events
-│   │   │   │   ├── review-store.ts        # What the supervisor saves
-│   │   │   │   ├── step-logger.ts         # One terminal line per step
-│   │   │   │   └── stale-runs.ts          # Fails runs left unfinished by a crash
-│   │   │   ├── agents/
-│   │   │   │   ├── base-agent.ts          # Output validation, timeout and retry
-│   │   │   │   ├── doc-completeness/      # graph.ts, nodes.ts, tools.ts
-│   │   │   │   ├── identity-consistency/  # graph.ts, nodes.ts, tools.ts
-│   │   │   │   ├── risk-indicator/        # graph.ts, nodes.ts, tools.ts
-│   │   │   │   └── recommendation/        # graph.ts, nodes.ts, tools.ts
-│   │   │   ├── llm/                           # Provider selection, checked output, mock model
-│   │   │   ├── db/                            # schema.sql, client, seed, repositories
-│   │   │   └── actions/                       # decision-gate.ts: the only code that creates an action
-│   │   └── tests/                         # Sample data and model provider checks
-│   └── web/                        # Next.js
-│       └── src/
-│           ├── app/                # Pages: cases, one case, one review
-│           ├── components/         # Case form, trace, findings, review panel
-│           └── lib/                # API client, case template
-└── data/
-    └── synthetic-cases/                       # Five sample cases, no real data
+New ──> review ──┬─> Awaiting decision ──┬─ Approve ─> Approved  (closed)
+                 │                       ├─ Refer ───> Referred ─> correct the JSON ─> review again
+                 │                       └─ Reject ──> Rejected  (closed)
+                 └─> automatic approval (clean case) ─> Approved  (closed)
 ```
-
-## Run locally with Ollama
-
-Needs Node.js 22.13+, [pnpm](https://pnpm.io/installation), Docker and [Ollama](https://ollama.com/download) with a model
-(for example `ollama pull qwen3:8b`).
-
-```bash
-pnpm install
-pnpm dev-with-ollama
-```
-
-This starts PostgreSQL if needed, checks Ollama and the model, then runs the API
-(<http://localhost:4000/health>) and web app (<http://localhost:3000>) in watch mode.
-Press Ctrl+C to stop both. `pnpm db:down` stops the database.
-
-Run the tests with `pnpm test`.
 
 ## Agents
 
-### Document Completeness agent
+Each agent is a LangGraph subgraph with its own nodes and tools. Results are checked with Zod.
 
-**Goal:** check that all required documents are present and still valid.
+**Document Completeness:** are the required documents present and valid?
 
-`load requirements → check documents → write summary → validate result`
-
-- **Rules decide, the model explains.** Findings come from code. The model only words the
-  summary, and receives the findings, not the customer details.
-- **Rules (assumptions):** ID, proof of address and proof of income are required; business
-  owners also need company registration; expired documents are not valid; proof of address
-  must be dated within 3 months.
-- **Failure handling:** up to 3 attempts, then an explicit `FAILED` result.
-
-```bash
-pnpm agent:docs refer-missing-document
+```
+load requirements ─> check documents ─> write summary ─> validate result
 ```
 
-### Identity Consistency agent
+**Identity Consistency:** do the profile, ID and documents match?
 
-**Goal:** check that the profile, ID and documents describe the same person and address.
-
-`load records → compare fields → (names differ) judge names → write summary → validate result`
-
-- Date of birth, names and address are compared by rules (ignoring capitals, accents and spacing).
-- The model is asked only when the profile and ID names differ. It can lower the concern
-  to `LOW` but cannot remove the finding.
-- **Privacy:** that question sends the two names to the model.
-
-```bash
-pnpm agent:identity approve-name-variation
+```
+load records ─> compare fields ─┬─ names differ ─> judge names ─┐
+                                └───────────────────────────────┴─> write summary ─> validate result
 ```
 
-### Risk Indicator agent
+**Risk Indicator:** how risky is the applicant?
 
-**Goal:** rate how risky the applicant is, and say why.
-
-`load profile → three checks in parallel → set risk level → write summary → validate result`
-
-| Indicator | Severity |
-|---|---|
-| Sanctions match | `HIGH` |
-| Politically exposed person, adverse media, high-risk country | `MEDIUM` each |
-| High-risk industry (money services, gambling, crypto) | `MEDIUM` |
-| Expected monthly turnover above 2 times monthly income | `MEDIUM` |
-
-Risk is `HIGH` with any `HIGH` finding or three or more `MEDIUM` ones, `MEDIUM` with one or
-two `MEDIUM` findings, and otherwise `LOW`. These thresholds are assumptions.
-
-**Limitation:** sanctions, PEP and media flags are values in the synthetic case. No real
-screening list is searched.
-
-```bash
-pnpm agent:risk reject-high-risk
+```
+              ┌─> screening (sanctions, PEP, media) ─┐
+load profile ─┼─> geography and industry ────────────┼─> set risk level ─> write summary ─> validate result
+              └─> money (turnover against income) ───┘
 ```
 
-### Recommendation agent
+**Recommendation:** one decision from the other three results.
 
-**Goal:** one explained recommendation from the other three agents' results. It never reads
-the case itself.
+```
+collect results ─> apply rules ─> write rationale ─> validate result
+```
 
-`collect results → apply decision rules → write rationale → validate result`
-
-The first rule that matches wins:
-
-| # | If | Recommendation |
+| # | First rule that matches | Recommendation |
 |---|---|---|
-| 1 | An agent failed or its result is missing | `REFER` |
-| 2 | Sanctions match | `REJECT` |
-| 3 | Any `HIGH` or `MEDIUM` finding | `REFER` |
-| 4 | Only `LOW` findings, or none | `APPROVE` |
+| 1 | An agent failed or its result is missing | Refer |
+| 2 | Sanctions match | Reject |
+| 3 | Any high or medium finding | Refer |
+| 4 | Only low findings, or none | Approve |
 
-Code makes the decision and the model only explains it. The result names the rule, lists
-the findings with the agent that raised each, and takes the lowest agent confidence.
-It is a recommendation only: it does not act on anything.
+Code decides and the model explains. Exception: the model judges how serious a name
+difference is, but cannot remove the finding.
 
-```bash
-pnpm agent:recommend reject-high-risk
-```
+## Autonomy, failure and termination
 
-## Workflow
-
-The supervisor graph runs the Document, Identity and Risk agents in parallel, hands their
-typed results to the Recommendation agent, and closes the run. The route is fixed: every
-case needs every check, and the path must be auditable. No model chooses the next agent.
-
-| How a review ends | Run status |
+| Autonomy mode | What happens |
 |---|---|
-| A recommendation was produced, even if a checking agent failed | `PENDING_HUMAN_REVIEW`, or `COMPLETED` if the policy needs no human |
-| The Recommendation agent failed, or saving broke | `FAILED` |
-| The run took more than 5 minutes | `FAILED` |
+| Always ask a person | Every review waits |
+| Ask only on a problem | Automatic approval only with an Approve, all checks completed, no findings and no sanctions match |
 
-The graphs have no loops; the only repeats are each agent's 3 attempts. Every step is
-saved as a numbered trace event, and the start and outcome go to the audit log.
-
-```bash
-pnpm review reject-high-risk   # needs the database: pnpm db:up && pnpm db:seed
-```
-
-**Limitations:** after a time-out, model calls already in progress run to their own limit,
-and their output is ignored. A run left `RUNNING` by a crash is marked `FAILED` by the API, which checks at startup
-and every minute for runs older than 6 minutes. This timer runs only while the API does;
-with several API instances it should become a single scheduled job.
-
-## Autonomy and actions
-
-| Mode | What happens |
+| Limit | Value |
 |---|---|
-| `APPROVAL_REQUIRED` | Every run waits for a human |
-| `REVIEW_ON_EXCEPTION` | Onboarded automatically only for `APPROVE` with every check completed, no findings and no sanctions match. Everything else waits |
+| Attempts per agent | 3, then a person decides |
+| One model call | 60 seconds |
+| One review | 5 minutes |
+| Unfinished after a crash | Marked failed |
 
-A recommendation never acts by itself: only the decision gate creates an action. A human
-decision needs a name and a comment, can be made once, and always offers Refer and Reject. Approve is
-offered only for an `APPROVE` recommendation, so a `REFER` or `REJECT` can
-never be approved. A referred case can be edited as JSON and reviewed again; an approved or
-rejected one is closed. Risk indicators cannot be edited, and each run keeps a copy of the
-data it checked. Actions are simulated and recorded in the audit log.
-
-```bash
-pnpm review approve-low-risk REVIEW_ON_EXCEPTION
-pnpm decide <runId> approve|refer|reject "<name>" "<comment>"
-```
-
-Terminal logs show every API request, each agent step and each decision, without customer
-details, reviewer names, comments, prompts or model replies.
-
-**Limitation:** there is no sign-in yet, so the reviewer name is not verified.
-
-## Using the app
-
-Open <http://localhost:3000>.
-
-1. Select a case, upload a case `.json` file (examples in `data/upload-samples`), or
-   start from the template.
-2. Choose the autonomy mode and start a review.
-3. Watch the trace, read each agent's findings and the recommendation.
-4. If the review is waiting, approve, refer or reject with your name and a comment.
-   The case list groups cases into To review, Approved, Referred and Rejected.
-
-To show failure handling, run with the mock model and make one agent fail. The case then
-goes to a human:
-
-```bash
-LLM_PROVIDER=mock MOCK_LLM_FAIL=risk_summary pnpm dev
-```
+The graphs have no loops. A reviewer can always Refer or Reject, and can Approve only if the
+AI recommends it.
 
 ## API
 
 | Endpoint | What it does |
 |---|---|
-| `GET /cases` | List the cases |
-| `GET /cases/:id` | One case with its past runs |
-| `POST /cases` | Create a case from JSON (same shape as the sample files, with real dates) |
-| `PUT /cases/:id` | Correct a referred case (same shape; risk indicators cannot change) |
-| `POST /cases/:id/runs` | Start a review, `{ "mode": "APPROVAL_REQUIRED" }`. Returns `202` and the run id |
-| `GET /runs/:id` | Status, agent results, recommendation and action |
-| `GET /runs/:id/events` | The trace as Server-Sent Events, live while the run is going |
-| `POST /runs/:id/decision` | `{ "decision": "APPROVE", "reviewer": "...", "comment": "..." }` |
+| `GET /cases`, `GET /cases/:id` | List cases; one case with its reviews |
+| `POST /cases`, `PUT /cases/:id` | Create a case; correct a referred one |
+| `POST /cases/:id/runs` | Start a review |
+| `GET /runs/:id`, `GET /runs/:id/events` | Review result; live trace (Server-Sent Events) |
+| `POST /runs/:id/decision` | Approve, refer or reject |
 
-Invalid input returns `400` naming the fields; an unknown id `404`; a second running review
-of a case, or a decision the gate refuses, `409`. Live events are held in memory, so they
-need a single API instance.
+## Data
 
-## Choosing a model
+Schema: [schema.sql](apps/api/src/db/schema.sql). All data is synthetic.
 
-Set `LLM_PROVIDER` in `.env` to `ollama`, `anthropic`, `openai`, `gemini` or `mock`.
-Cloud providers also need their API key and model name (see `.env.example`).
+- [data/synthetic-cases](data/synthetic-cases): five seeded cases
+- [data/upload-samples](data/upload-samples): five files to upload in the web app
 
-```bash
-pnpm llm:check   # send one test prompt to the selected model
-pnpm dev         # start the apps with the provider from .env
+pgAdmin: <http://localhost:5050>, `admin@example.com` / `admin_local_only`, database
+password `ocr_local_only` (local only).
+
+## Folder structure
+
+```
+.
+├── apps/
+│   ├── api/src/                  # NestJS
+│   │   ├── orchestrator/         # Supervisor graph, autonomy policy, trace
+│   │   ├── agents/               # One folder per agent: graph.ts, nodes.ts, tools.ts
+│   │   ├── actions/              # Decision gate
+│   │   ├── cases/                # Case endpoints
+│   │   ├── workflows/            # Review runs and live trace
+│   │   ├── reviews/              # Human decisions
+│   │   ├── llm/                  # Model providers and mock
+│   │   └── db/                   # Schema, seed, repositories
+│   └── web/src/                  # Next.js
+│       ├── app/                  # Case list, case, review
+│       ├── components/
+│       └── lib/
+├── packages/contracts/           # Types and schemas shared by API and web
+├── data/
+│   ├── synthetic-cases/          # Seeded cases
+│   └── upload-samples/           # Files to upload
+├── scripts/dev-with-ollama.mjs
+└── docker-compose.yml            # PostgreSQL and pgAdmin
 ```
 
-`pnpm dev-with-ollama` always uses Ollama. A cloud provider receives the case data
-sent to it, which is acceptable here only because all data is synthetic.
+## Completed
 
-## Database and sample data
+- Create, upload or select a case
+- Three specialist agents, a recommendation agent and a supervisor
+- Two autonomy modes and human review
+- Live execution trace, agent findings and final outcome
+- Correct a referred case and review it again
+- Retries, time limits and visible failures
+- Append-only audit log and automated tests
 
-The startup script creates any missing tables and loads the sample cases. To do it by hand:
+To see failure handling: `LLM_PROVIDER=mock MOCK_LLM_FAIL=risk_summary pnpm dev`
 
-```bash
-pnpm db:up
-pnpm db:seed
-```
+## Assumptions
 
-To start again with fresh data, run `pnpm db:drop` and then `pnpm db:seed`. `db:drop`
-permanently deletes every case, review, decision and audit record in the local database.
+- Required: ID, proof of address and proof of income; business owners also need company
+  registration. Proof of address must be under 3 months old.
+- Sanctions, PEP and media flags come from the case data.
+- High-risk industries: money services, gambling, crypto. Turnover above twice monthly
+  income is flagged.
+- Actions (onboard, return, decline) are simulated.
 
-| Sample case | Problem in the case | Expected result |
-|---|---|---|
-| `approve-low-risk` | None | Approve |
-| `approve-name-variation` | ID uses a short form of the name | Approve, with a low finding |
-| `refer-address-mismatch` | Proof of address differs from the stated address | Refer |
-| `refer-missing-document` | No proof of income | Refer |
-| `reject-high-risk` | Sanctions match and expired ID | Reject |
+## Known limitations
 
-The schema is in [apps/api/src/db/schema.sql](apps/api/src/db/schema.sql).
+- No sign-in, so the reviewer name is not verified.
+- Documents are described in JSON; no files are uploaded or read.
+- No real screening lists, and no duplicate-applicant check.
+- Live trace and run locking are in memory, so only one API instance is supported.
+- The model's written explanations are saved but not shown on screen.
 
-### Browse the data with pgAdmin
+## Security
 
-Open <http://localhost:5050> and sign in with `admin@example.com` / `admin_local_only`.
-Open the server **Onboarding (local)** and enter the database password `ocr_local_only`.
-Tables are under Databases > onboarding > Schemas > public > Tables.
+- Input is validated; SQL is parameterised.
+- Logs contain no customer details, comments, prompts or model replies.
+- Keys stay in `.env`, which is not committed. The database listens on localhost only.
+- The decision gate is the only code that creates an action, and it never approves a
+  sanctions match. Risk indicators cannot be edited.
+- A cloud model receives findings and, for name checks, names. Use synthetic data only.
 
-These are local development credentials, and both services listen on your machine only.
+## Productionisation
+
+- Sign-in, roles, and a second approver for high-risk cases
+- Secure document storage, virus scanning and text extraction
+- Real screening providers
+- A job queue and shared event channel for several instances
+- Database migrations, encryption, retention rules, monitoring
+
+## Increasing autonomy safely
+
+1. Start with a person approving everything.
+2. Record how often reviewers agree with the AI.
+3. Automate only clean approvals, once agreement is high, and sample some for checking.
+4. Widen one rule at a time, with a kill switch back to full review.
+5. Keep sanctions matches and failed checks with a person.
+
+## AI tools used
+
+- **Claude Code** wrote the code, tests and documentation, one step at a time.
+- An **AI image generator** produced the architecture diagram.
+
+**Decisions I made:** the stack (Next.js, NestJS, PostgreSQL with Docker, pnpm); LangGraph
+with each agent as its own graph, and LangChain for model and tool calls; a local Ollama
+model by default with cloud options; the startup script; logging without sensitive data;
+the reviewer flow (Approve, Refer, Reject, then correct and review again); how reasons and
+findings are shown; and keeping the scope small.
+
+**Proposed by the AI and approved by me:** rules decide and the model explains; a failed
+agent goes to a person; recommendation and action are kept separate.
