@@ -1,0 +1,66 @@
+{
+  "profile": {
+    "fullName": "Morgan Example",
+    "dateOfBirth": "1984-02-11",
+    "nationality": "GB",
+    "email": "morgan.example@example.com"
+  },
+  "identity": {
+    "idType": "PASSPORT",
+    "idNumber": "SYN-PP-000211",
+    "fullName": "Morgan Example",
+    "dateOfBirth": "1984-02-11",
+    "expiryDate": "2032-06-30"
+  },
+  "address": {
+    "line1": "11 Example Street",
+    "city": "Mockford",
+    "postcode": "MK3 4UP",
+    "country": "GB"
+  },
+  "employment": {
+    "type": "BUSINESS_OWNER",
+    "companyName": "Example Software Ltd",
+    "registrationNumber": "SYN-CO-000211",
+    "industry": "Software",
+    "annualIncome": 72000
+  },
+  "documents": [
+    {
+      "type": "ID_DOCUMENT",
+      "fileName": "passport.pdf",
+      "expiryDate": "2032-06-30",
+      "nameOnDocument": "Morgan Example"
+    },
+    {
+      "type": "PROOF_OF_ADDRESS",
+      "fileName": "utility-bill.pdf",
+      "issueDate": "@days-ago:30",
+      "nameOnDocument": "Morgan Example",
+      "addressOnDocument": {
+        "line1": "11 Example Street",
+        "city": "Mockford",
+        "postcode": "MK3 4UP",
+        "country": "GB"
+      }
+    },
+    {
+      "type": "PROOF_OF_INCOME",
+      "fileName": "accounts.pdf",
+      "issueDate": "@days-ago:20",
+      "nameOnDocument": "Morgan Example"
+    },
+    {
+      "type": "COMPANY_REGISTRATION",
+      "fileName": "registration.pdf",
+      "issueDate": "2021-04-01"
+    }
+  ],
+  "riskIndicators": {
+    "politicallyExposed": false,
+    "sanctionsMatch": false,
+    "adverseMedia": false,
+    "highRiskCountry": false,
+    "expectedMonthlyTurnover": 5000
+  }
+}

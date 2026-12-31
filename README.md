@@ -239,7 +239,8 @@ details, reviewer names, comments, prompts or model replies.
 
 Open <http://localhost:3000>.
 
-1. Select a case, upload a case `.json` file, or start from the template.
+1. Select a case, upload a case `.json` file (examples in `data/upload-samples`), or
+   start from the template.
 2. Choose the autonomy mode and start a review.
 3. Watch the trace, read each agent's findings and the recommendation.
 4. If the review is waiting, approve, refer or reject with your name and a comment.

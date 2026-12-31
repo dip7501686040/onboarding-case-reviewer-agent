@@ -1,0 +1,60 @@
+{
+  "profile": {
+    "fullName": "Robin Mockridge",
+    "dateOfBirth": "1976-08-05",
+    "nationality": "GB",
+    "email": "robin.mockridge@example.com"
+  },
+  "identity": {
+    "idType": "PASSPORT",
+    "idNumber": "SYN-PP-000213",
+    "fullName": "Robin Mockridge",
+    "dateOfBirth": "1976-08-05",
+    "expiryDate": "2032-06-30"
+  },
+  "address": {
+    "line1": "13 Example Street",
+    "city": "Mockford",
+    "postcode": "MK5 4UP",
+    "country": "GB"
+  },
+  "employment": {
+    "type": "EMPLOYED",
+    "employerName": "Sample Works Ltd",
+    "jobTitle": "Analyst",
+    "annualIncome": 42000
+  },
+  "documents": [
+    {
+      "type": "ID_DOCUMENT",
+      "fileName": "passport.pdf",
+      "expiryDate": "2032-06-30",
+      "nameOnDocument": "Robin Mockridge"
+    },
+    {
+      "type": "PROOF_OF_ADDRESS",
+      "fileName": "utility-bill.pdf",
+      "issueDate": "@days-ago:200",
+      "nameOnDocument": "Robin Mockridge",
+      "addressOnDocument": {
+        "line1": "13 Example Street",
+        "city": "Mockford",
+        "postcode": "MK5 4UP",
+        "country": "GB"
+      }
+    },
+    {
+      "type": "PROOF_OF_INCOME",
+      "fileName": "payslip.pdf",
+      "issueDate": "@days-ago:20",
+      "nameOnDocument": "Robin Mockridge"
+    }
+  ],
+  "riskIndicators": {
+    "politicallyExposed": false,
+    "sanctionsMatch": false,
+    "adverseMedia": false,
+    "highRiskCountry": false,
+    "expectedMonthlyTurnover": 2500
+  }
+}

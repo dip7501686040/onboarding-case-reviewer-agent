@@ -1,0 +1,60 @@
+{
+  "profile": {
+    "fullName": "Drew Dummydata",
+    "dateOfBirth": "1969-12-14",
+    "nationality": "GB",
+    "email": "drew.dummydata@example.com"
+  },
+  "identity": {
+    "idType": "PASSPORT",
+    "idNumber": "SYN-PP-000215",
+    "fullName": "Drew Dummydata",
+    "dateOfBirth": "1969-12-14",
+    "expiryDate": "2032-06-30"
+  },
+  "address": {
+    "line1": "15 Example Street",
+    "city": "Mockford",
+    "postcode": "MK7 4UP",
+    "country": "GB"
+  },
+  "employment": {
+    "type": "EMPLOYED",
+    "employerName": "Sample Works Ltd",
+    "jobTitle": "Analyst",
+    "annualIncome": 42000
+  },
+  "documents": [
+    {
+      "type": "ID_DOCUMENT",
+      "fileName": "passport.pdf",
+      "expiryDate": "2032-06-30",
+      "nameOnDocument": "Drew Dummydata"
+    },
+    {
+      "type": "PROOF_OF_ADDRESS",
+      "fileName": "utility-bill.pdf",
+      "issueDate": "@days-ago:30",
+      "nameOnDocument": "Drew Dummydata",
+      "addressOnDocument": {
+        "line1": "15 Example Street",
+        "city": "Mockford",
+        "postcode": "MK7 4UP",
+        "country": "GB"
+      }
+    },
+    {
+      "type": "PROOF_OF_INCOME",
+      "fileName": "payslip.pdf",
+      "issueDate": "@days-ago:20",
+      "nameOnDocument": "Drew Dummydata"
+    }
+  ],
+  "riskIndicators": {
+    "politicallyExposed": false,
+    "sanctionsMatch": true,
+    "adverseMedia": false,
+    "highRiskCountry": false,
+    "expectedMonthlyTurnover": 2500
+  }
+}

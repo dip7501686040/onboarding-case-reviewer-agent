@@ -9,6 +9,7 @@ import { caseTemplate, fillDates } from '../lib/case-template';
 export function CaseSelectorForm() {
   const router = useRouter();
   const [text, setText] = useState('');
+  const [fileName, setFileName] = useState('');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -16,6 +17,7 @@ export function CaseSelectorForm() {
     const file = event.target.files?.[0];
     event.target.value = ''; // so the same file can be chosen again
     if (!file) return;
+    setFileName(file.name);
     setText(fillDates(await file.text()));
     setError('');
   }
@@ -43,13 +45,26 @@ export function CaseSelectorForm() {
       <h2 className="font-semibold">New case</h2>
       <p className="text-sm text-slate-500">Use synthetic data only.</p>
       <div className="flex flex-wrap items-center gap-3">
-        <button className="button" onClick={() => setText(caseTemplate())}>
+        <button
+          className="button"
+          onClick={() => {
+            setText(caseTemplate());
+            setFileName('');
+          }}
+        >
           Start from template
         </button>
-        <label className="text-sm">
-          or upload a .json file{' '}
-          <input type="file" accept=".json,application/json" onChange={upload} />
+        <span className="text-sm text-slate-500">or</span>
+        <label className="button-secondary">
+          Choose JSON file
+          <input
+            type="file"
+            className="sr-only"
+            accept=".json,application/json"
+            onChange={upload}
+          />
         </label>
+        <span className="text-sm text-slate-500">{fileName || 'No file chosen'}</span>
       </div>
       {text && (
         <>

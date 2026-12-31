@@ -1,0 +1,60 @@
+{
+  "profile": {
+    "fullName": "Sam Fixture",
+    "dateOfBirth": "1981-03-30",
+    "nationality": "GB",
+    "email": "sam.fixture@example.com"
+  },
+  "identity": {
+    "idType": "PASSPORT",
+    "idNumber": "SYN-PP-000214",
+    "fullName": "Sam Fixture",
+    "dateOfBirth": "1981-03-30",
+    "expiryDate": "2032-06-30"
+  },
+  "address": {
+    "line1": "14 Example Street",
+    "city": "Mockford",
+    "postcode": "MK6 4UP",
+    "country": "GB"
+  },
+  "employment": {
+    "type": "EMPLOYED",
+    "employerName": "Sample Works Ltd",
+    "jobTitle": "Analyst",
+    "annualIncome": 42000
+  },
+  "documents": [
+    {
+      "type": "ID_DOCUMENT",
+      "fileName": "passport.pdf",
+      "expiryDate": "2032-06-30",
+      "nameOnDocument": "Sam Fixture"
+    },
+    {
+      "type": "PROOF_OF_ADDRESS",
+      "fileName": "utility-bill.pdf",
+      "issueDate": "@days-ago:30",
+      "nameOnDocument": "Sam Fixture",
+      "addressOnDocument": {
+        "line1": "14 Example Street",
+        "city": "Mockford",
+        "postcode": "MK6 4UP",
+        "country": "GB"
+      }
+    },
+    {
+      "type": "PROOF_OF_INCOME",
+      "fileName": "payslip.pdf",
+      "issueDate": "@days-ago:20",
+      "nameOnDocument": "Sam Fixture"
+    }
+  ],
+  "riskIndicators": {
+    "politicallyExposed": true,
+    "sanctionsMatch": false,
+    "adverseMedia": false,
+    "highRiskCountry": false,
+    "expectedMonthlyTurnover": 40000
+  }
+}
