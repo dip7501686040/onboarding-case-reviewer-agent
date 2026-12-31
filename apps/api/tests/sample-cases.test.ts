@@ -15,7 +15,7 @@ describe('synthetic sample cases', () => {
     ]);
   });
 
-  it('uses only reserved example email addresses', () => {
-    for (const { data } of cases) expect(data.profile.email).toMatch(/@example\.com$/);
+  it('uses only reserved email domains, which cannot reach anyone', () => {
+    for (const { data } of cases) expect(data.profile.email).toMatch(/(@example\.com|\.example)$/);
   });
 });

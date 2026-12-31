@@ -10,23 +10,23 @@ export const caseTemplate = (): string =>
   JSON.stringify(
     {
       profile: {
-        fullName: 'Taylor Demo',
+        fullName: 'Emily Carter',
         dateOfBirth: '1991-05-17',
         nationality: 'GB',
-        email: 'taylor.demo@example.com',
+        email: 'emily.carter@mailbox.example',
       },
       identity: {
         idType: 'PASSPORT',
-        idNumber: 'SYN-PP-000100',
-        fullName: 'Taylor Demo',
+        idNumber: '540918276',
+        fullName: 'Emily Carter',
         dateOfBirth: '1991-05-17',
         expiryDate: '2032-01-31',
       },
-      address: { line1: '8 Template Way', city: 'Testville', postcode: 'TE8 8TW', country: 'GB' },
+      address: { line1: '31 Maple Grove', city: 'Oxford', postcode: 'OX4 2QP', country: 'GB' },
       employment: {
         type: 'EMPLOYED',
-        employerName: 'Template Co Ltd',
-        jobTitle: 'Engineer',
+        employerName: 'Fernleigh Systems Ltd',
+        jobTitle: 'Software Engineer',
         annualIncome: 45000,
       },
       documents: [
@@ -34,17 +34,17 @@ export const caseTemplate = (): string =>
           type: 'ID_DOCUMENT',
           fileName: 'passport.pdf',
           expiryDate: '2032-01-31',
-          nameOnDocument: 'Taylor Demo',
+          nameOnDocument: 'Emily Carter',
         },
         {
           type: 'PROOF_OF_ADDRESS',
           fileName: 'utility-bill.pdf',
           issueDate: daysAgo(30),
-          nameOnDocument: 'Taylor Demo',
+          nameOnDocument: 'Emily Carter',
           addressOnDocument: {
-            line1: '8 Template Way',
-            city: 'Testville',
-            postcode: 'TE8 8TW',
+            line1: '31 Maple Grove',
+            city: 'Oxford',
+            postcode: 'OX4 2QP',
             country: 'GB',
           },
         },
@@ -52,7 +52,7 @@ export const caseTemplate = (): string =>
           type: 'PROOF_OF_INCOME',
           fileName: 'payslip.pdf',
           issueDate: daysAgo(20),
-          nameOnDocument: 'Taylor Demo',
+          nameOnDocument: 'Emily Carter',
         },
       ],
       riskIndicators: {
