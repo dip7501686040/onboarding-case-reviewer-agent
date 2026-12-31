@@ -60,9 +60,10 @@ inside a planned folder is planned too.
 │   │   │   ├── app.module.ts
 │   │   │   ├── health.controller.ts
 │   │   │   ├── config/env.ts
-│   │   │   ├── cases/              (planned)  # Module, controller, service
-│   │   │   ├── workflows/          (planned)  # Start a run, stream its trace
-│   │   │   ├── reviews/            (planned)  # Human approve or reject
+│   │   │   ├── common/                        # Shared store, model provider, validation
+│   │   │   ├── cases/                         # List, read and create cases
+│   │   │   ├── workflows/                     # Start a run, read it, stream its trace
+│   │   │   ├── reviews/                       # Human approve or reject
 │   │   │   ├── orchestrator/
 │   │   │   │   ├── supervisor.ts          # Supervisor graph: hand-offs and termination
 │   │   │   │   ├── autonomy-policy.ts     # Whether a human must look
@@ -226,9 +227,26 @@ pnpm review approve-low-risk REVIEW_ON_EXCEPTION
 pnpm decide <runId> approve|reject "<name>" "<comment>"
 ```
 
-Terminal logs show each step, without customer details, prompts or model replies.
+Terminal logs show every API request, each agent step and each decision, without customer
+details, reviewer names, comments, prompts or model replies.
 
 **Limitation:** there is no sign-in yet, so the reviewer name is not verified.
+
+## API
+
+| Endpoint | What it does |
+|---|---|
+| `GET /cases` | List the cases |
+| `GET /cases/:id` | One case with its past runs |
+| `POST /cases` | Create a case from JSON (same shape as the sample files, with real dates) |
+| `POST /cases/:id/runs` | Start a review, `{ "mode": "APPROVAL_REQUIRED" }`. Returns `202` and the run id |
+| `GET /runs/:id` | Status, agent results, recommendation and action |
+| `GET /runs/:id/events` | The trace as Server-Sent Events, live while the run is going |
+| `POST /runs/:id/decision` | `{ "decision": "APPROVE", "reviewer": "...", "comment": "..." }` |
+
+Invalid input returns `400` naming the fields; an unknown id `404`; a second running review
+of a case, or a decision the gate refuses, `409`. Live events are held in memory, so they
+need a single API instance.
 
 ## Choosing a model
 

@@ -21,7 +21,14 @@ export function automaticAction(outcome: PolicyOutcome): FinalAction {
   return action('ONBOARD_CUSTOMER', 'AUTONOMY_POLICY');
 }
 
-export class DecisionError extends Error {}
+export class DecisionError extends Error {
+  constructor(
+    message: string,
+    readonly kind: 'invalid' | 'not_found' | 'conflict' = 'conflict',
+  ) {
+    super(message);
+  }
+}
 
 export interface GateStore {
   findRun(runId: string): Promise<WorkflowRun | null>;
@@ -54,17 +61,20 @@ export async function decideByHuman(
     decidedAt: new Date().toISOString(),
   });
   if (!parsed.success) {
-    throw new DecisionError('A decision of APPROVE or REJECT, a reviewer and a comment are required');
+    throw new DecisionError(
+      'A decision of APPROVE or REJECT, a reviewer and a comment are required',
+      'invalid',
+    );
   }
   const human = parsed.data;
 
   const run = await store.findRun(runId);
-  if (!run) throw new DecisionError('Run not found');
+  if (!run) throw new DecisionError('Run not found', 'not_found');
   if (run.status !== 'PENDING_HUMAN_REVIEW') {
     throw new DecisionError(`This run is not waiting for a decision (status ${run.status})`);
   }
   const onboardingCase = await store.findCase(run.caseId);
-  if (!onboardingCase) throw new DecisionError('Case not found');
+  if (!onboardingCase) throw new DecisionError('Case not found', 'not_found');
   // Read from the case, so it still applies if the risk agent failed.
   if (human.decision === 'APPROVE' && onboardingCase.riskIndicators.sanctionsMatch) {
     throw new DecisionError('A case with a sanctions match cannot be approved');

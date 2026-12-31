@@ -10,6 +10,10 @@ import {
 } from '@ocr/contracts';
 import type { Db } from '../client.js';
 
+export type RunSummary = Pick<WorkflowRun, 'id' | 'mode' | 'status' | 'startedAt'> & {
+  decision: string | null; // what was recommended
+};
+
 type RunChanges = Partial<
   Pick<WorkflowRun, 'status' | 'recommendation' | 'humanDecision' | 'finalAction' | 'finishedAt'>
 >;
@@ -98,6 +102,21 @@ export class RunsRepository {
        FROM trace_events WHERE run_id = $1::text`,
       [runId, type, message],
     );
+  }
+
+  async listForCase(caseId: string): Promise<RunSummary[]> {
+    const { rows } = await this.db.query(
+      `SELECT id, mode, status, started_at, recommendation->>'decision' AS decision
+       FROM runs WHERE case_id = $1 ORDER BY started_at DESC`,
+      [caseId],
+    );
+    return rows.map((row) => ({
+      id: row.id,
+      mode: row.mode,
+      status: row.status,
+      startedAt: row.started_at.toISOString(),
+      decision: row.decision,
+    }));
   }
 
   async saveAgentResult(runId: string, result: AgentResult): Promise<void> {

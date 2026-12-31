@@ -77,6 +77,9 @@ export interface ReviewOptions {
   onTrace?: TraceListener;
   runTimeoutMs?: number;
   retryDelayMs?: number;
+  runId?: string;
+  /** Called once the run is saved, so a caller can hand out its id. */
+  onStarted?: () => void;
 }
 
 export interface ReviewOutcome {
@@ -90,11 +93,19 @@ export interface ReviewOutcome {
 export async function runReview(
   onboardingCase: OnboardingCase,
   mode: AutonomyMode,
-  { llm, store, onTrace, runTimeoutMs = RUN_TIMEOUT_MS, retryDelayMs }: ReviewOptions,
+  {
+    llm,
+    store,
+    onTrace,
+    runTimeoutMs = RUN_TIMEOUT_MS,
+    retryDelayMs,
+    runId = randomUUID(),
+    onStarted,
+  }: ReviewOptions,
 ): Promise<ReviewOutcome> {
-  const runId = randomUUID();
   const caseId = onboardingCase.id;
   await store.createRun(runId, caseId, mode);
+  onStarted?.();
 
   const emitter = new TraceEmitter(runId, (event) => store.addTraceEvent(event), onTrace);
   emitter.emit({ type: 'RUN_STARTED', message: `Review started in mode ${mode}` });

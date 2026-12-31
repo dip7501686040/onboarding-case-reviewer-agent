@@ -6,6 +6,9 @@ export type Write = (line: string) => void;
 
 const time = () => new Date().toTimeString().slice(0, 8);
 
+/** A log line that is not a trace event. Never pass it customer data. */
+export const logLine = (text: string): void => console.log(`${time()}  ${text}`);
+
 export function createStepLogger(write: Write = console.log) {
   const startedAt = new Map<string, number>();
 
