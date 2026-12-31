@@ -25,7 +25,7 @@ export const collectFindings = tool(
         return [{ code: 'AGENT_MISSING', severity: 'HIGH', message: 'No result was received.', raisedBy: agent }];
       }
       if (result.status === 'FAILED') {
-        return [{ code: 'AGENT_FAILED', severity: 'HIGH', message: 'The checks could not be completed.', evidence: result.error, raisedBy: agent }];
+        return [{ code: 'AGENT_FAILED', severity: 'HIGH', message: 'The checks could not be completed.', raisedBy: agent }];
       }
       return result.findings.map((finding) => ({ ...finding, raisedBy: agent }));
     }),

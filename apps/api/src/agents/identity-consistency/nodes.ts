@@ -3,6 +3,7 @@ import { Annotation } from '@langchain/langgraph';
 import {
   IdentityResultSchema,
   type Address,
+  type Detail,
   type Finding,
   type IdentityResult,
   type OnboardingCase,
@@ -41,6 +42,8 @@ export const NameJudgementSchema = z.object({
   verdict: z.enum(['SAME_PERSON_VARIATION', 'DIFFERENT_OR_UNSURE']),
   reason: z.string().min(1),
 });
+
+const formatAddress = (a: Address) => `${a.line1}\n${a.city} ${a.postcode}\n${a.country}`;
 
 export function identityNodes({ llm, trace }: IdentityAgentDeps) {
   const called = (name: string, output: unknown) =>
@@ -88,7 +91,10 @@ export function identityNodes({ llm, trace }: IdentityAgentDeps) {
           code: 'DATE_OF_BIRTH_MISMATCH',
           severity: 'HIGH',
           message: 'Date of birth on the ID differs from the profile.',
-          evidence: `Profile ${profile.dateOfBirth}, ID ${identity.dateOfBirth}`,
+          details: [
+            { label: 'Date of birth on ID', value: identity.dateOfBirth },
+            { label: 'Profile date of birth', value: profile.dateOfBirth },
+          ],
         });
       }
       if (!documentNamesMatch) {
@@ -96,21 +102,29 @@ export function identityNodes({ llm, trace }: IdentityAgentDeps) {
           code: 'DOCUMENT_NAME_MISMATCH',
           severity: 'MEDIUM',
           message: 'A supporting document carries a different name.',
-          evidence: documentNames.join(', '),
+          details: [
+            { label: 'Names on documents', value: [...new Set(documentNames)].join('\n') },
+            { label: 'Profile name', value: profile.fullName },
+            { label: 'Name on ID', value: identity.fullName },
+          ],
         });
       }
       if (proofAddresses.length === 0) {
         findings.push({
           code: 'ADDRESS_NOT_VERIFIED',
           severity: 'LOW',
-          message: 'There is no proof of address to compare the stated address with.',
+          message: 'There is no proof of address to compare the profile address with.',
+          details: [{ label: 'Profile address', value: formatAddress(address) }],
         });
       } else if (!addressMatches) {
         findings.push({
           code: 'ADDRESS_MISMATCH',
           severity: 'MEDIUM',
-          message: 'Proof of address shows a different address from the stated one.',
-          evidence: proofAddresses.map((a) => `${a.line1}, ${a.city} ${a.postcode}`).join('; '),
+          message: 'Proof of address shows a different address from the profile address.',
+          details: [
+            ...proofAddresses.map((a): Detail => ({ label: 'Document address', value: formatAddress(a) })),
+            { label: 'Profile address', value: formatAddress(address) },
+          ],
         });
       }
 
@@ -147,7 +161,11 @@ export function identityNodes({ llm, trace }: IdentityAgentDeps) {
         message: same
           ? 'The name on the ID is a likely variation of the profile name.'
           : 'The name on the ID does not match the profile name.',
-        evidence: `Profile "${profile.fullName}", ID "${identity.fullName}". Model: ${reason}`,
+        details: [
+          { label: 'Name on ID', value: identity.fullName },
+          { label: 'Profile name', value: profile.fullName },
+          { label: 'Why the model thinks so', value: reason },
+        ],
       };
       return { findings: [...findings, finding], modelJudged: true };
     },

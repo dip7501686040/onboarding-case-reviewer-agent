@@ -13,12 +13,15 @@ export const SeveritySchema = z.enum(['LOW', 'MEDIUM', 'HIGH']);
 
 export const DecisionSchema = z.enum(['APPROVE', 'REJECT', 'REFER']);
 
-/** One thing an agent noticed, with the evidence for it. */
+/** A value that supports a finding, such as { label: 'Document address', value: '...' }. */
+export const DetailSchema = z.object({ label: z.string(), value: z.string() });
+
+/** One thing an agent noticed, with the values it compared. */
 export const FindingSchema = z.object({
   code: z.string().min(1), // stable identifier, e.g. ID_EXPIRED
   severity: SeveritySchema,
   message: z.string().min(1),
-  evidence: z.string().optional(),
+  details: z.array(DetailSchema).optional(),
   raisedBy: AgentNameSchema.optional(), // set when findings are combined
 });
 
@@ -78,6 +81,7 @@ export type AgentName = z.infer<typeof AgentNameSchema>;
 export type Severity = z.infer<typeof SeveritySchema>;
 export type Decision = z.infer<typeof DecisionSchema>;
 export type Finding = z.infer<typeof FindingSchema>;
+export type Detail = z.infer<typeof DetailSchema>;
 export type DocumentResult = z.infer<typeof DocumentResultSchema>;
 export type IdentityResult = z.infer<typeof IdentityResultSchema>;
 export type RiskResult = z.infer<typeof RiskResultSchema>;

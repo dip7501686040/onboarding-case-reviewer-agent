@@ -41,12 +41,14 @@ function memoryStore(): ApiStore {
     listRuns: async (caseId) =>
       [...runs.values()]
         .filter((r) => r.caseId === caseId)
-        .map(({ id, mode, status, startedAt }) => ({
+        .map(({ id, mode, status, startedAt, finalAction, humanDecision }) => ({
           id,
           mode,
           status,
           startedAt,
           decision: null,
+          finalAction,
+          reviewer: humanDecision?.reviewer ?? null,
         })),
     findRun: gate.findRun,
     listTrace: async (runId) => trace.filter((e) => e.runId === runId),

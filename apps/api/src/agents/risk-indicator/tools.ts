@@ -44,7 +44,7 @@ export const checkGeographyAndIndustry = tool(
       findings.push({ code: 'HIGH_RISK_COUNTRY', severity: 'MEDIUM', message: 'Applicant is linked to a high-risk country.' });
     }
     if (industry && HIGH_RISK_INDUSTRIES.some((risky) => industry.toLowerCase().includes(risky))) {
-      findings.push({ code: 'HIGH_RISK_INDUSTRY', severity: 'MEDIUM', message: 'The business is in a high-risk industry.', evidence: industry });
+      findings.push({ code: 'HIGH_RISK_INDUSTRY', severity: 'MEDIUM', message: 'The business is in a high-risk industry.', details: [{ label: 'Industry', value: industry }] });
     }
     return findings;
   },
@@ -64,7 +64,10 @@ export const checkTurnover = tool(
         code: 'TURNOVER_EXCEEDS_INCOME',
         severity: 'MEDIUM',
         message: `Expected monthly turnover is more than ${TURNOVER_TO_INCOME_LIMIT} times monthly income.`,
-        evidence: `Turnover ${expectedMonthlyTurnover}, monthly income ${Math.round(monthlyIncome)}`,
+        details: [
+          { label: 'Expected monthly turnover', value: String(expectedMonthlyTurnover) },
+          { label: 'Monthly income', value: String(Math.round(monthlyIncome)) },
+        ],
       },
     ];
   },

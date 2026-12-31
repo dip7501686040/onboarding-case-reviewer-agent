@@ -7,6 +7,8 @@ export interface RunSummary {
   status: WorkflowRun['status'];
   startedAt: string;
   decision: string | null;
+  finalAction: FinalAction | null;
+  reviewer: string | null;
 }
 
 interface ApiError {

@@ -12,6 +12,8 @@ import type { Db } from '../client.js';
 
 export type RunSummary = Pick<WorkflowRun, 'id' | 'mode' | 'status' | 'startedAt'> & {
   decision: string | null; // what was recommended
+  finalAction: FinalAction | null; // what was actually done
+  reviewer: string | null; // who decided, if a human did
 };
 
 type RunChanges = Partial<
@@ -106,7 +108,8 @@ export class RunsRepository {
 
   async listForCase(caseId: string): Promise<RunSummary[]> {
     const { rows } = await this.db.query(
-      `SELECT id, mode, status, started_at, recommendation->>'decision' AS decision
+      `SELECT id, mode, status, started_at, recommendation->>'decision' AS decision, final_action,
+              human_decision->>'reviewer' AS reviewer
        FROM runs WHERE case_id = $1 ORDER BY started_at DESC`,
       [caseId],
     );
@@ -116,6 +119,8 @@ export class RunsRepository {
       status: row.status,
       startedAt: row.started_at.toISOString(),
       decision: row.decision,
+      finalAction: row.final_action,
+      reviewer: row.reviewer,
     }));
   }
 

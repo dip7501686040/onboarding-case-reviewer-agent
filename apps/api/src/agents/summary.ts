@@ -4,7 +4,7 @@ import { z } from 'zod';
 import type { LlmProvider } from '../llm/provider.factory.js';
 import { generateStructured } from '../llm/structured-output.js';
 
-/** Only finding messages are sent to the model, never the finding evidence. */
+/** Only finding messages are sent to the model, never the compared values. */
 export async function summariseFindings(
   llm: LlmProvider,
   name: string,

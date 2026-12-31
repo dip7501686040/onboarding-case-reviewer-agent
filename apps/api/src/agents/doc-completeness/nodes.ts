@@ -72,17 +72,25 @@ export function documentNodes({ llm, trace }: DocumentAgentDeps) {
           severity: type === 'ID_DOCUMENT' ? 'HIGH' : 'MEDIUM',
           message: `Required document is missing: ${label(type)}.`,
         })),
-        ...expired.map((type): Finding => ({
-          code: `EXPIRED_${type}`,
-          severity: 'HIGH',
-          message: `Document has expired: ${label(type)}.`,
-        })),
+        ...expired.map((type): Finding => {
+          const dates = provided.filter((d) => d.type === type).flatMap((d) => d.expiryDate ?? []);
+          if (type === 'ID_DOCUMENT') dates.push(onboardingCase.identity.expiryDate);
+          return {
+            code: `EXPIRED_${type}`,
+            severity: 'HIGH',
+            message: `Document has expired: ${label(type)}.`,
+            details: [{ label: 'Expiry date', value: [...new Set(dates)].join(', ') }],
+          };
+        }),
       ];
       if (!addressProofRecent) {
         findings.push({
           code: 'OUTDATED_PROOF_OF_ADDRESS',
           severity: 'MEDIUM',
           message: `Proof of address is not dated within ${PROOF_OF_ADDRESS_MAX_AGE_MONTHS} months.`,
+          details: provided
+            .filter((d) => d.type === 'PROOF_OF_ADDRESS')
+            .map((d) => ({ label: 'Issue date', value: d.issueDate ?? 'not given' })),
         });
       }
       return { missing, expired, findings };

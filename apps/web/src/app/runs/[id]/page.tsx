@@ -4,9 +4,10 @@ import type { OnboardingCase, TraceEvent, WorkflowRun } from '@ocr/contracts';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { AgentFindingsCards, FindingList } from '../../../components/AgentFindingsCards';
+import { AgentFindingsCards } from '../../../components/AgentFindingsCards';
 import { Badge } from '../../../components/Badge';
 import { ExecutionTraceView } from '../../../components/ExecutionTraceView';
+import { FindingList } from '../../../components/FindingList';
 import { HumanReviewPanel } from '../../../components/HumanReviewPanel';
 import { api } from '../../../lib/api-client';
 
@@ -92,8 +93,13 @@ export default function CaseReviewPage() {
           <section className="card space-y-2">
             <h2 className="font-semibold">AI recommendation</h2>
             <Badge value={recommendation.decision} />
-            <p className="text-sm font-medium">{recommendation.summary}</p>
-            <p className="text-sm">{recommendation.rationale}</p>
+            <p className="text-sm">
+              {recommendation.decision === 'APPROVE'
+                ? recommendation.findings.length
+                  ? 'The recommendation is to APPROVE. Only minor points were noted:'
+                  : 'The recommendation is to APPROVE because all checks passed.'
+                : `The recommendation is to ${recommendation.decision} because:`}
+            </p>
             <FindingList findings={recommendation.findings} />
           </section>
           <section className="card space-y-2">
@@ -102,12 +108,12 @@ export default function CaseReviewPage() {
               <>
                 <Badge value={run.finalAction.type} />
                 <p className="text-sm">
-                  By {run.finalAction.executedBy === 'HUMAN' ? 'a human' : 'the autonomy policy'} at{' '}
+                  By {run.humanDecision?.reviewer ?? 'the autonomy policy'} at{' '}
                   {new Date(run.finalAction.executedAt).toLocaleString()}
                 </p>
                 {run.humanDecision && (
                   <p className="text-sm text-slate-600">
-                    {run.humanDecision.reviewer}: {run.humanDecision.comment}
+                    Comment: {run.humanDecision.comment}
                   </p>
                 )}
               </>
